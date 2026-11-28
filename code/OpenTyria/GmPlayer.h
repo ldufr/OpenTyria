@@ -32,6 +32,12 @@ typedef struct GmPlayer {
     Profession        primary_profession;
     uint32_t          player_team_token;
     uint16_t          party_id;
+    // Set while the player watches the intro of a map. It ends when the
+    // client sends SKIP_CINEMATIC or at `cinematic_end_time`.
+    const GmCinematic *cinematic;
+    // The frame time in ms the intro ends at. 0 while it hasn't started or
+    // when it only ends with a skip.
+    int64_t            cinematic_end_time;
 } GmPlayer;
 typedef GmIdTable(GmPlayer) GmPlayerArray;
 

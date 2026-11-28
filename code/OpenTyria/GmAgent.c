@@ -29,6 +29,18 @@ GmAgent* GameSrv_GetAgent(GameSrv *srv, uint32_t agent_id)
     return agent;
 }
 
+// The first agent with this model or NULL.
+GmAgent* GameSrv_FindAgentByModel(GameSrv *srv, uint32_t model_id)
+{
+    for (size_t idx = 1; idx < srv->agents.size; ++idx) {
+        GmAgent *agent = &srv->agents.buffer[idx];
+        if (agent->agent_id == idx && agent->model_id == model_id) {
+            return agent;
+        }
+    }
+    return NULL;
+}
+
 GmAgent* GameSrv_GetAgentOrAbort(GameSrv *srv, uint32_t agent_id)
 {
     GmAgent *agent;
@@ -304,6 +316,11 @@ void GameSrv_SendWorldAgents(GameSrv *srv, GameConnection *conn, GmAgent *player
     for (size_t idx = 1; idx < srv->agents.size; ++idx) {
         GmAgent *agent = &srv->agents.buffer[idx];
         if (agent->agent_id == 0 || agent->agent_id == player_agent->agent_id) {
+            continue;
+        }
+
+        if (agent->map_agent != NULL) {
+            GameSrv_SendMapAgent(srv, conn, agent);
             continue;
         }
 

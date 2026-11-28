@@ -35,15 +35,13 @@ void GmIdFree(GmIdTableBase *table, uint32_t idx, size_t elem_size)
     assert(!header->freed);
     header->freed = true;
 
-    // We always update the index to the next free element. If nothing was
-    // queued, it's 0, which is the correct next index.
-    if ((header->free_next = table->free_tail) == 0) {
-        // If the queue was empty, we also update the index of the head, that
-        // is the next  element to dequeue.
+    // The element goes at the end of the queue so nothing comes after it.
+    header->free_next = 0;
+    if (table->free_tail == 0) {
+        // The queue was empty so the element is also the next to dequeue.
         table->free_head = idx;
     } else {
-        // If the queue was empty, we need to update the index of the next
-        // free element of the previously last element.
+        // Link the previously last element to it.
         GmIdTableAt(table, table->free_tail, elem_size)->free_next = idx;
     }
 
@@ -89,15 +87,12 @@ uint32_t GmIdAllocate(GmIdTableBase *table, size_t elem_size)
             abort();
         }
 
-        memset((char *)table->buffer + (table->size * elem_size), 0, table->size);
-        for (uint32_t idx = table->size; idx < new_size - 1; ++idx) {
-            size_t *free_next_ptr = (size_t *)((char *)table->buffer + idx * elem_size);
-            *free_next_ptr = idx + 1;
-        }
-
-        table->free_head = table->size;
-        table->free_tail = new_size - 1;
+        uint32_t old_size = table->size;
+        memset((char *)table->buffer + (old_size * elem_size), 0, (new_size - old_size) * elem_size);
         table->size = new_size;
+        for (uint32_t idx = old_size; idx < new_size; ++idx) {
+            GmIdFree(table, idx, elem_size);
+        }
     }
 
     assert(table->free_head != 0);

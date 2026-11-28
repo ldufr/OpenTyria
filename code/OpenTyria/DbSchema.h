@@ -91,11 +91,11 @@ static const char *DbAccountColsName[] = {
     X(uint8_t, primary_profession) \
     X(uint8_t, secondary_profession) \
     X(Bitmap1024, unlocked_skills) \
-    X(Bitmap256, unlocked_maps) \
-    X(Bitmap256, completed_missions_nm) \
-    X(Bitmap256, completed_bonuses_nm) \
-    X(Bitmap256, completed_missions_hm) \
-    X(Bitmap256, completed_bonuses_hm) \
+    X(Bitmap1024, unlocked_maps) /* One bit per map id */ \
+    X(Bitmap1024, completed_missions_nm) \
+    X(Bitmap1024, completed_bonuses_nm) \
+    X(Bitmap1024, completed_missions_hm) \
+    X(Bitmap1024, completed_bonuses_hm) \
     X(uint32_t, unlocked_professions) \
     X(uint32_t, skill1) \
     X(uint32_t, skill2) \
@@ -115,6 +115,8 @@ static const char *DbAccountColsName[] = {
     X(uint16_t, colors_head) \
     X(uint16_t, colors_boots) \
     X(uint16_t, colors_gloves) \
+    X(uint32_t, mode_flags) /* CharModeFlags */ \
+    X(uint8_t, entered_game) \
 
 typedef struct DbCharacter {
     #define X(T, N) T N;

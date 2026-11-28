@@ -4,6 +4,17 @@
 
 unsigned int log_minimum_level = LOG_DEBUG;
 
+// Optional second destination for every log line (the GUI's log view). Called
+// from whichever thread logged, so the sink has to be thread-safe.
+static log_sink_t log_sink;
+static void *log_sink_param;
+
+void log_set_sink(log_sink_t sink, void *param)
+{
+    log_sink_param = param;
+    log_sink = sink;
+}
+
 const char *log_print_level_s(unsigned int level)
 {
     switch (level) {
@@ -56,9 +67,10 @@ void log_vmsg(unsigned int level, const char *format, va_list ap)
         memset(&time, 0, sizeof(time));
     }
 
-    ret = fprintf(
-        stderr,
-        "[%04d-%02d-%02dT%02d:%02d:%02d.%03d] %5s: %s%s\n",
+    char line[LOG_MSG_SIZE + 64];
+    stbsp_snprintf(
+        line, sizeof(line),
+        "[%04d-%02d-%02dT%02d:%02d:%02d.%03d] %5s: %s%s",
         time.year, time.month, time.day,
         time.hour, time.minute, time.second,
         time.millisecond,
@@ -67,11 +79,14 @@ void log_vmsg(unsigned int level, const char *format, va_list ap)
         trimmed
     );
 
-    if (ret < 0) {
-        log_error("log: Failed to print a log");
-    }
-
+    // Without a console (the Windows GUI) this fails; that's fine.
+    fprintf(stderr, "%s\n", line);
     fflush(stderr);
+
+    log_sink_t sink = log_sink;
+    if (sink != NULL) {
+        sink(level, line, log_sink_param);
+    }
 }
 
 void log_info(const char *fmt, ...)

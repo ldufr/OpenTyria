@@ -9,6 +9,8 @@ typedef struct GameConnection {
     arc4_context  cipher_enc;
     arc4_context  cipher_dec;
     uint16_t      player_id;
+    // The game server's id for the message traces.
+    uint32_t      server_id;
 } GameConnection;
 
 typedef struct GameConnMap {
@@ -51,10 +53,12 @@ typedef struct GameSrv {
     Thread                   thread;
     uint32_t                 server_id;
     GmDistrict               district;
+    // The map's manifest (see GmMapManifest.h) and its config.
+    struct GmMapManifest    *map_manifest;
     GmMapConfig             *map_static_config;
     Iocp                     iocp;
     Database                 database;
-    FileArchive              archive;
+    FileArchiveSet           archives;
     CtrlConnection           ctrl_conn;
     bool                     quit_signaled;
     GameConnMap             *connections;
@@ -79,6 +83,8 @@ typedef struct GameSrv {
     GmMapContext             map_context;
 } GameSrv;
 typedef array(GameSrv *) GameSrvArray;
+
+extern char GameSrv_DataDir[1024];
 
 int  GameSrv_Setup(GameSrv *srv, GameSrvSetupParams params);
 void GameSrv_Free(GameSrv *srv);

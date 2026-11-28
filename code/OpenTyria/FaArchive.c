@@ -97,7 +97,7 @@ int FaOpen(FileArchive *archive, const char *path)
 
     uint32_t magic = le32toh(archive->header.magic);
     if (magic != FILE_ARCHIVE_MAGIC) {
-        log_error("Invalid file archive header (expected 0x%" PRIX32 ", got 0x" PRIX32 ")", FILE_ARCHIVE_MAGIC, magic);
+        log_error("Invalid file archive header (expected 0x%" PRIX32 ", got 0x%" PRIX32 ")", FILE_ARCHIVE_MAGIC, magic);
         return ERR_UNSUCCESSFUL;
     }
 
@@ -201,4 +201,72 @@ int FaGetFile(FileArchive *archive, uint32_t file_hash, array_uint8_t *result)
     }
 
     return 0;
+}
+
+bool FaHasFile(FileArchive *archive, uint32_t file_hash)
+{
+    ptrdiff_t idx;
+    if ((idx = stbds_hmgeti(archive->file_hash_table, file_hash)) == -1) {
+        return false;
+    }
+
+    uint32_t file_idx = archive->file_hash_table[idx].file_index;
+    return file_idx != 0 && file_idx <= archive->file_entries.len;
+}
+
+int FaSetOpen(FileArchiveSet *set, const char **paths, size_t count)
+{
+    int err;
+
+    assert(count <= ARRAY_SIZE(set->archives));
+    for (size_t idx = 0; idx < count; ++idx) {
+        const char *path = paths[idx];
+
+        FILE *probe;
+        if ((probe = fopen(path, "rb")) == NULL) {
+            continue;
+        }
+        fclose(probe);
+
+        FileArchive *archive = &set->archives[set->count];
+        if ((err = FaOpen(archive, path)) != 0) {
+            FaClose(archive);
+            FaSetClose(set);
+            return err;
+        }
+
+        log_info(
+            "Opened archive '%s' (%zu files)",
+            path,
+            (size_t) stbds_hmlen(archive->file_hash_table)
+        );
+        ++set->count;
+    }
+
+    if (set->count == 0) {
+        log_error("Couldn't open any game archive (tried '%s'%s)", count ? paths[0] : "", count > 1 ? " and others" : "");
+        return ERR_UNSUCCESSFUL;
+    }
+
+    return 0;
+}
+
+void FaSetClose(FileArchiveSet *set)
+{
+    for (size_t idx = 0; idx < set->count; ++idx) {
+        FaClose(&set->archives[idx]);
+    }
+    set->count = 0;
+}
+
+int FaSetGetFile(FileArchiveSet *set, uint32_t file_hash, array_uint8_t *result)
+{
+    for (size_t idx = 0; idx < set->count; ++idx) {
+        FileArchive *archive = &set->archives[idx];
+        if (FaHasFile(archive, file_hash)) {
+            return FaGetFile(archive, file_hash, result);
+        }
+    }
+
+    return ERR_UNSUCCESSFUL;
 }

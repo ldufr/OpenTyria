@@ -1,9 +1,12 @@
 #pragma once
 
+// The beta toggles on the last step of character creation. The client sends
+// them in CHAR_CREATION_CONFIRM. Checked against the official client.
 typedef enum CharModeFlags {
     CharModeFlags_None = 0,
-    CharModeFlags_DhuumCovenant = 1,
-    CharModeFlags_ReforgedMode = 2,
+    CharModeFlags_ReforgedMode = 1,
+    CharModeFlags_DhuumCovenant = 2,
+    CharModeFlags_MelandrusAccord = 4,
 } CharModeFlags;
 
 typedef enum Sex {
@@ -104,11 +107,11 @@ typedef struct Appearance {
 } Appearance;
 STATIC_ASSERT(sizeof(Appearance) == 4);
 
-#define CHARACTER_SETTINGS_VERSION 6
+#define CHARACTER_SETTINGS_VERSION 8
 
 #pragma pack(push, 1)
 typedef struct CharacterSettings {
-    uint16_t     version;           // currently it's always 6
+    uint16_t     version;           // The official servers send 8
     uint16_t     last_outpost;
     uint32_t     last_time_played;  // not sure what is the value, but it changes everytime you play and playing with the same character on the same day almost always result to the same id.
     Appearance   appearance;

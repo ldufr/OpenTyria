@@ -297,7 +297,7 @@ typedef struct GameSrv_CharCreationSuccess {
     uint8_t  char_id[16];
     uint32_t n_name;
     uint16_t name[20];
-    uint16_t idk;
+    uint16_t map_id; // The outpost the client asks the login server for next.
     uint32_t n_settings;
     uint8_t  settings[1024];
 } GameSrv_CharCreationSuccess;
@@ -348,9 +348,9 @@ typedef struct GameSrv_SpawnPoint {
     uint32_t map_file_id;
     Vec2f    position;
     uint16_t plane;
-    uint8_t  unk0;
+    uint8_t  heading;      // 1/256 of a turn counterclockwise from +x
     uint8_t  is_cinematic;
-    uint8_t  unk1[8];
+    uint8_t  filetime[8];  // When the message was sent
 } GameSrv_SpawnPoint;
 
 typedef struct GameSrv_UnlockedMaps {
@@ -436,6 +436,34 @@ typedef struct GameSrv_InitialAgentEffects {
     uint32_t effects;
 } GameSrv_InitialAgentEffects;
 
+typedef struct GameSrv_CinematicData {
+    uint16_t header;
+    uint32_t n_data;
+    uint8_t  data[1024];
+} GameSrv_CinematicData;
+
+typedef struct GameSrv_CinematicStart {
+    uint16_t header;
+    uint8_t  unk; // The official servers send it twice: 0 then 1.
+} GameSrv_CinematicStart;
+
+typedef struct GameSrv_CinematicText {
+    uint16_t header;
+    uint32_t line;
+    // The agent that says the line.
+    uint16_t agent_id;
+    uint32_t n_text;
+    uint16_t text[80];
+} GameSrv_CinematicText;
+
+// Message 103 has no name yet. The official servers send it with both
+// coordinates at infinity between CINEMATIC_DATA_END and CINEMATIC_START.
+typedef struct GameSrv_Unk103 {
+    uint16_t header;
+    Vec2f    pos;
+    uint16_t unk;
+} GameSrv_Unk103;
+
 typedef struct GameSrv_AgentRemove {
     uint16_t header;
     uint32_t agent_id;
@@ -446,6 +474,87 @@ typedef struct GameSrv_UpdatePlayerAgent {
     uint32_t agent_id;
     uint32_t unk0;
 } GameSrv_UpdatePlayerAgent;
+
+typedef struct GameSrv_NpcUpdateProperties {
+    uint16_t header;
+    uint32_t npc_id;
+    uint32_t file_id;
+    uint32_t h0008;
+    uint32_t scale;
+    uint32_t h0010;
+    uint32_t flags;
+    uint8_t  profession;
+    uint8_t  level;
+    uint32_t n_name;
+    uint16_t name[8];
+} GameSrv_NpcUpdateProperties;
+
+typedef struct GameSrv_NpcUpdateModel {
+    uint16_t header;
+    uint32_t npc_id;
+    uint32_t n_files;
+    uint32_t files[8];
+} GameSrv_NpcUpdateModel;
+
+typedef struct GameSrv_NpcUpdateWeapons {
+    uint16_t header;
+    uint32_t agent_id;
+    uint32_t leadhand_item_id;
+    uint32_t offhand_item_id;
+} GameSrv_NpcUpdateWeapons;
+
+typedef struct GameSrv_AgentUpdateNpcName {
+    uint16_t header;
+    uint32_t agent_id;
+    uint32_t n_name;
+    uint16_t name[32];
+} GameSrv_AgentUpdateNpcName;
+
+typedef struct GameSrv_AgentUpdateScale {
+    uint16_t header;
+    uint32_t agent_id;
+    uint32_t scale;
+} GameSrv_AgentUpdateScale;
+
+// Declares a gadget model with its name. Sent once before the first
+// WORLD_CREATE_AGENT of a gadget with this model. The client crashes on a
+// gadget whose model wasn't declared by this message or GameSrv_GadgetModel.
+typedef struct GameSrv_GadgetInfo {
+    uint16_t header;
+    uint32_t model_id;
+    uint32_t h1;
+    uint32_t h2;
+    uint8_t  h3;
+    uint32_t n_name;
+    uint16_t name[32];
+} GameSrv_GadgetInfo;
+
+// Message 264. Declares a gadget model without a name like GameSrv_GadgetInfo.
+typedef struct GameSrv_GadgetModel {
+    uint16_t header;
+    uint32_t model_id;
+} GameSrv_GadgetModel;
+
+// Sent after WORLD_CREATE_AGENT of a gadget.
+typedef struct GameSrv_Unk277 {
+    uint16_t header;
+    uint32_t agent_id;
+    uint32_t unk;
+} GameSrv_Unk277;
+
+typedef struct GameSrv_ManipulateMapObject {
+    uint16_t header;
+    uint16_t object_id;
+    uint8_t  value1;
+    uint32_t value2;
+} GameSrv_ManipulateMapObject;
+
+typedef struct GameSrv_ManipulateMapObject2 {
+    uint16_t header;
+    uint16_t object_id;
+    uint32_t value1;
+    uint32_t value2;
+} GameSrv_ManipulateMapObject2;
 
 typedef struct GameSrv_CreatePartyMsg {
     uint16_t header;
@@ -703,7 +812,21 @@ typedef union GameSrvMsg {
     GameSrv_PlayerDestroy                player_destroy;
     GameSrv_InitialAgentEffects          initial_agent_effects;
     GameSrv_AgentRemove                  agent_remove;
+    GameSrv_CinematicData                cinematic_data;
+    GameSrv_CinematicStart               cinematic_start;
+    GameSrv_CinematicText                cinematic_text;
+    GameSrv_Unk103                       unk103;
     GameSrv_UpdatePlayerAgent            update_player_agent;
+    GameSrv_NpcUpdateProperties          npc_update_properties;
+    GameSrv_NpcUpdateModel               npc_update_model;
+    GameSrv_NpcUpdateWeapons             npc_update_weapons;
+    GameSrv_AgentUpdateNpcName           agent_update_npc_name;
+    GameSrv_AgentUpdateScale             agent_update_scale;
+    GameSrv_GadgetInfo                   gadget_info;
+    GameSrv_GadgetModel                  gadget_model;
+    GameSrv_Unk277                       unk277;
+    GameSrv_ManipulateMapObject          manipulate_map_object;
+    GameSrv_ManipulateMapObject2         manipulate_map_object2;
     GameSrv_CreatePartyMsg               create_party;
     GameSrv_AddPartyPlayer               add_party_player;
     GameSrv_RemovePartyPlayer            remove_party_player;

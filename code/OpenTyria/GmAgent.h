@@ -34,12 +34,17 @@ typedef struct GmAgent {
     uint32_t      player_team_token;
     size_t        waypoint_idx;
     WaypointArray waypoints;
+    // Set for the agents the map starts with (see GmMapPopulation.h).
+    const struct GmMapAgent *map_agent;
+    uint32_t      leadhand_item_id;
+    uint32_t      offhand_item_id;
 } GmAgent;
 typedef GmIdTable(GmAgent) GmAgentArray;
 
 GmAgent* GameSrv_CreateAgent(GameSrv *srv);
 GmAgent* GameSrv_GetAgent(GameSrv *srv, uint32_t agent_id);
 GmAgent* GameSrv_GetAgentOrAbort(GameSrv *srv, uint32_t agent_id);
+GmAgent* GameSrv_FindAgentByModel(GameSrv *srv, uint32_t model_id);
 void     GameSrv_RemoveAgentById(GameSrv *srv, uint32_t agent_id);
 GmAgent* GameSrv_GetAgentByPlayerId(GameSrv *srv, uint32_t player_id);
 

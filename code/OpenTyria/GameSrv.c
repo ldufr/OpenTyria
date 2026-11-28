@@ -73,6 +73,9 @@ int GameSrv_ConnectCtrlConn(GameSrv *srv)
     return 0;
 }
 
+// Folder with Gw.dat and/or Gw.snapshot; set by `Server_Setup`.
+char GameSrv_DataDir[1024] = ".";
+
 int GameSrv_Setup(GameSrv *srv, GameSrvSetupParams params)
 {
     int err;
@@ -95,13 +98,19 @@ int GameSrv_Setup(GameSrv *srv, GameSrvSetupParams params)
         return err;
     }
 
-    const char *path = "db/database.db";
+    const char *path = Db_DefaultPath();
     if ((err = Db_Open(&srv->database, path)) != 0) {
         return err;
     }
 
-    path = "Gw.dat";
-    if ((err = FaOpen(&srv->archive, path)) != 0) {
+    // The Steam release keeps most of the game data in `Gw.snapshot` and
+    // writes newer and updated files to `Gw.dat`. Both use the same archive
+    // format, and `Gw.dat` is listed first so its files override the snapshot.
+    char dat_path[1100], snapshot_path[1100];
+    stbsp_snprintf(dat_path, sizeof(dat_path), "%s/Gw.dat", GameSrv_DataDir);
+    stbsp_snprintf(snapshot_path, sizeof(snapshot_path), "%s/Gw.snapshot", GameSrv_DataDir);
+    const char *archive_paths[] = { dat_path, snapshot_path };
+    if ((err = FaSetOpen(&srv->archives, archive_paths, ARRAY_SIZE(archive_paths))) != 0) {
         return err;
     }
 
@@ -125,7 +134,10 @@ void GameSrv_Free(GameSrv *srv)
     GmMapContext_Free(&srv->map_context);
     CtrlConn_Free(&srv->ctrl_conn);
     Db_Close(&srv->database);
-    FaClose(&srv->archive);
+    FaSetClose(&srv->archives);
+    GmMapManifest_Free(srv->map_manifest);
+    srv->map_manifest = NULL;
+    srv->map_static_config = NULL;
 }
 
 GameConnection* GameSrv_GetConnection(GameSrv *srv, uintptr_t token)
@@ -174,6 +186,8 @@ int GameConnection_SendMessage(GameConnection *conn, GameSrvMsg *msg, size_t siz
         return err;
     }
 
+    MsgTrace_Log(MsgChannel_Game, false, conn->server_id, conn->token, &format, msg->buffer, size, dst, written);
+
     array_shrink(&conn->outgoing, size_before + written);
     arc4_crypt_inplace(&conn->cipher_enc, dst, written);
     return ERR_OK;
@@ -208,7 +222,8 @@ void GameSrv_SendInstanceHead(GameSrv *srv, GameConnection *conn)
     static const uint8_t PROPHECIES_UNLOCK = 2;
     static const uint8_t FACTIONS_UNLOCK   = 4;
     static const uint8_t NIGHTFALL_UNLOCK  = 8;
-    static const uint8_t DEFAULT_FLAGS     = 0x31;
+    // The official servers send 0x0F so 0x10 and 0x20 aren't set.
+    static const uint8_t DEFAULT_FLAGS     = 0x01;
 
     GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_INSTANCE_LOAD_HEAD);
     GameSrv_InstanceHead *msg = &buffer->instance_head;
@@ -714,8 +729,7 @@ void GameSrv_SendInstanceLoadInfo(GameSrv *srv, GameConnection *conn, GmPlayer *
     GameSrv_InstanceInfo *msg = &buffer->instance_info;
     msg->agent = player->agent_id;
     msg->map_id = srv->district.map_id;
-    msg->is_explorable = 1; // what to put here?
-                            // This control if we can drop item on the ground or not. (maybe more)
+    msg->is_explorable = srv->map_static_config->is_explorable ? 1 : 0;
     msg->district = srv->district.district_number;
     msg->language = DistrictLanguage_ToInt(srv->district.language);
     msg->is_observer = 0;
@@ -762,6 +776,14 @@ void GameSrv_SendReadyForMapSpawn(GameSrv *srv, GameConnection *conn)
 {
     GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_READY_FOR_MAP_SPAWN);
     GameSrv_ReadyForMapSpawn *msg = &buffer->ready_for_map_spawn;
+    // The official servers send the map id as four digits in a multi-character
+    // constant: '0148' for map 148.
+    uint32_t map_id = srv->district.map_id % 10000;
+    msg->unk = 0;
+    for (int idx = 0; idx < 4; ++idx) {
+        msg->unk = (msg->unk << 8) | (uint32_t)('0' + (map_id / 1000) % 10);
+        map_id = (map_id % 1000) * 10;
+    }
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 }
 
@@ -817,10 +839,16 @@ void GameSrv_SendDownloadManifest(GameSrv *srv, GameConnection *conn)
         GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_INSTANCE_MANIFEST_DONE);
         GameSrv_InstanceManifestDone *msg = &buffer->instance_manifest_done;
         msg->download_phase = ManifestPhase_Done;
-        msg->map_id = MapId_Count;
+        // The official servers send 898 here. It's more than MapId_Count so it
+        // may be the number of maps the current client knows about.
+        msg->map_id = 898;
         msg->unk = 0;
         GameConnection_SendMessage(conn, buffer, sizeof(*msg));
     }
+
+    // The manifest of the map. The official servers send the same data for a
+    // map every time.
+    const GmMapPopulation *population = srv->map_static_config->population;
 
     {
         GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_INSTANCE_MANIFEST_PHASE);
@@ -829,11 +857,19 @@ void GameSrv_SendDownloadManifest(GameSrv *srv, GameConnection *conn)
         GameConnection_SendMessage(conn, buffer, sizeof(*msg));
     }
 
+    if (population != NULL) {
+        GameSrv_SendManifest(srv, conn, population->manifest[0]);
+    }
+
     {
         GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_INSTANCE_MANIFEST_PHASE);
         GameSrv_InstanceManifestPhase *msg = &buffer->instance_manifest_phase;
         msg->download_phase = ManifestPhase_Phase2;
         GameConnection_SendMessage(conn, buffer, sizeof(*msg));
+    }
+
+    if (population != NULL) {
+        GameSrv_SendManifest(srv, conn, population->manifest[1]);
     }
 
     {
@@ -912,6 +948,7 @@ void GameSrv_GetMessages(GameSrv *srv, GameConnection *conn)
             break;
         }
 
+        MsgTrace_Log(MsgChannel_Game, true, srv->server_id, conn->token, &format, msg->msg.buffer, format.unpack_size, input, consumed);
         total_consumed += consumed;
     }
 
@@ -982,22 +1019,54 @@ void GameSrv_ProcessGameEvent(GameSrv *srv, Event event)
     }
 }
 
-GmPos GameSrv_PickSpawn(GameSrv *srv)
+GmSpawnPoint GameSrv_PickSpawn(GameSrv *srv, bool first_entry)
 {
-    assert(srv->map_static_config);
-    GmPos result = {0};
-    if (srv->map_static_config->n_spawnpoints != 0) {
-        result = srv->map_static_config->spawnpoints[0];
+    const GmMapConfig *config = srv->map_static_config;
+    assert(config);
+
+    const GmSpawnPoint *spawns = config->spawnpoints;
+    uint32_t n_spawns = config->n_spawnpoints;
+    if (first_entry && config->n_first_entry_spawnpoints != 0) {
+        spawns = config->first_entry_spawnpoints;
+        n_spawns = config->n_first_entry_spawnpoints;
+    }
+
+    GmSpawnPoint result = {0};
+    if (n_spawns != 0) {
+        result = spawns[random_uint32(&srv->random) % n_spawns];
     }
     return result;
 }
 
+// The heading of a spawn point is in 1/256 of a turn.
+static Vec2f GameSrv_DirectionFromHeading(uint8_t heading)
+{
+    float angle = (float)heading * (2.f * 3.14159265f / 256.f);
+    Vec2f result;
+    result.x = cosf(angle);
+    result.y = sinf(angle);
+    return result;
+}
+
+static uint8_t GameSrv_HeadingFromDirection(Vec2f direction)
+{
+    float angle = atan2f(direction.y, direction.x);
+    if (angle < 0.f) {
+        angle += 2.f * 3.14159265f;
+    }
+    return (uint8_t)((int)lroundf(angle * (256.f / (2.f * 3.14159265f))) & 0xFF);
+}
+
 void GameSrv_CreatePlayerAgent(GameSrv *srv, GmPlayer *player)
 {
+    // `player->character` is empty during character creation.
+    bool first_entry = !uuid_is_null(&player->char_id) && !player->character.entered_game;
+    GmSpawnPoint spawn = GameSrv_PickSpawn(srv, first_entry);
+    player->cinematic = first_entry ? srv->map_static_config->first_entry_cinematic : NULL;
+
     GmAgent *agent = GameSrv_CreateAgent(srv);
-    agent->position    = GameSrv_PickSpawn(srv);
-    agent->direction.x = 1.f;
-    agent->direction.y = 0.f;
+    agent->position    = spawn.pos;
+    agent->direction   = GameSrv_DirectionFromHeading(spawn.heading);
     agent->model_id = CHAR_CLASS_PLAYER_BASE | player->player_id;
     agent->agent_type = AgentType_Living;
     agent->speed_base = 288.f;
@@ -1214,6 +1283,7 @@ void GameSrvCtrl_HandleTransferConnection(GameSrv *srv, CtrlMsg_TransferConnecti
 {
     GameConnection conn = {0};
     conn.token = msg->token;
+    conn.server_id = srv->server_id;
     conn.source = msg->source;
     arc4_setup(&conn.cipher_enc, msg->cipher_init_key, sizeof(msg->cipher_init_key));
     conn.cipher_dec = conn.cipher_enc;
@@ -1231,11 +1301,19 @@ void GameSrvCtrl_HandleTransferConnection(GameSrv *srv, CtrlMsg_TransferConnecti
         GmPlayer *player = GameSrv_CreatePlayer(srv, msg->token, msg->account_id, msg->char_id);
         conn.player_id = player->player_id;
 
-        player->player_team_token = 0xBAADF00D;
+        // The official servers send 'play' for every player in INSTANCE_LOADED
+        // and WORLD_CREATE_AGENT.
+        player->player_team_token = 0x706C6179;
         GameSrv_LoadPlayerFromDatabase(srv, player);
         GameSrv_CreateDefaultBags(srv, player);
         GameSrv_CreatePlayerAgent(srv, player);
         GameSrv_CreatePlayerParty(srv, player);
+
+        if (!uuid_is_null(&player->char_id) && !player->character.entered_game) {
+            if ((err = Db_SetCharacterEnteredGame(&srv->database, player->account_id, player->char_id)) != 0) {
+                log_error("Failed to save that the character entered the game");
+            }
+        }
     } else {
         abort();
     }
@@ -1426,12 +1504,103 @@ int GameSrv_HandleInstanceLoadRequestSpawn(GameSrv *srv, uint32_t player_id)
     msg->position.x = agent->position.x;
     msg->position.y = agent->position.y;
     msg->plane = agent->position.plane;
-    msg->unk0 = 0;
-    msg->is_cinematic = 0;
-    memset(msg->unk1, 0, sizeof(msg->unk1));
+    msg->heading = GameSrv_HeadingFromDirection(agent->direction);
+    // The client waits for the CINEMATIC_* messages sent with the players.
+    msg->is_cinematic = player->cinematic != NULL ? 1 : 0;
+    // The time the message is sent as a Windows FILETIME (100 ns since 1601).
+    uint64_t filetime = ((uint64_t)time(NULL) + UINT64_C(11644473600)) * UINT64_C(10000000);
+    STATIC_ASSERT(sizeof(msg->filetime) == sizeof(filetime));
+    memcpy(msg->filetime, &filetime, sizeof(filetime));
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 
     return ERR_OK;
+}
+
+// The official servers send the script in chunks of 1024 bytes followed by an
+// empty one.
+void GameSrv_SendCinematicData(GameSrv *srv, GameConnection *conn, const GmCinematic *cinematic)
+{
+    size_t offset = 0;
+    for (;;) {
+        GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_DATA);
+        GameSrv_CinematicData *msg = &buffer->cinematic_data;
+        size_t count = cinematic->script_size - offset;
+        if (sizeof(msg->data) < count) {
+            count = sizeof(msg->data);
+        }
+        msg->n_data = (uint32_t)count;
+        memcpy(msg->data, cinematic->script + offset, count);
+        GameConnection_SendMessage(conn, buffer, sizeof(*msg));
+
+        if (count == 0) {
+            break;
+        }
+        offset += count;
+    }
+}
+
+// Sent after INSTANCE_LOAD_FINISH in the same order as the official servers.
+// They remove the other agents then send them again so the intro shows the
+// NPCs of the map.
+void GameSrv_StartCinematic(GameSrv *srv, GameConnection *conn, GmPlayer *player, GmAgent *player_agent)
+{
+    const GmCinematic *cinematic = player->cinematic;
+
+    GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_DATA_END);
+    GameConnection_SendMessage(conn, buffer, sizeof(buffer->header));
+
+    buffer = GameSrv_BuildMsg(srv, GAME_SMSG_MASK | 103);
+    GameSrv_Unk103 *unk103 = &buffer->unk103;
+    unk103->pos.x = HUGE_VALF;
+    unk103->pos.y = HUGE_VALF;
+    unk103->unk = 0;
+    GameConnection_SendMessage(conn, buffer, sizeof(*unk103));
+
+    for (uint8_t idx = 0; idx < 2; ++idx) {
+        buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_START);
+        GameSrv_CinematicStart *start = &buffer->cinematic_start;
+        start->unk = idx;
+        GameConnection_SendMessage(conn, buffer, sizeof(*start));
+    }
+
+    for (size_t idx = 1; idx < srv->agents.size; ++idx) {
+        GmAgent *agent = &srv->agents.buffer[idx];
+        if (agent->agent_id == 0 || agent->agent_id == player_agent->agent_id) {
+            continue;
+        }
+
+        buffer = GameSrv_BuildMsg(srv, GAME_SMSG_WORLD_REMOVE_AGENT);
+        GameSrv_AgentRemove *remove = &buffer->agent_remove;
+        remove->agent_id = agent->agent_id;
+        GameConnection_SendMessage(conn, buffer, sizeof(*remove));
+    }
+
+    GameSrv_SendWorldAgents(srv, conn, player_agent);
+
+    if (cinematic->duration_ms != 0) {
+        player->cinematic_end_time = srv->current_frame_time + cinematic->duration_ms;
+    }
+
+    for (size_t idx = 0; idx < cinematic->n_texts; ++idx) {
+        const GmCinematicText *line = &cinematic->texts[idx];
+        GmAgent *speaker;
+        if ((speaker = GameSrv_FindAgentByModel(srv, line->speaker_model_id)) == NULL) {
+            // An agent id the client doesn't know crashes it.
+            log_warn(
+                "No agent with model 0x%08" PRIX32 " for line %" PRIu32 " of the cinematic, it's skipped",
+                line->speaker_model_id, line->line);
+            continue;
+        }
+
+        buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_TEXT);
+        GameSrv_CinematicText *text = &buffer->cinematic_text;
+        assert(line->n_text <= ARRAY_SIZE(text->text));
+        text->line = line->line;
+        text->agent_id = cast_u16(speaker->agent_id);
+        text->n_text = line->n_text;
+        memcpy_u16(text->text, line->text, line->n_text);
+        GameConnection_SendMessage(conn, buffer, sizeof(*text));
+    }
 }
 
 int GameSrv_HandleInstanceLoadRequestPlayers(GameSrv *srv, uint32_t player_id, GameSrv_RequestPlayers *msg)
@@ -1477,6 +1646,7 @@ int GameSrv_HandleInstanceLoadRequestPlayers(GameSrv *srv, uint32_t player_id, G
     GameSrv_SendPlayerProfession(srv, conn, player);
     // GAME_SMSG_TITLE_RANK_DISPLAY
 
+    GameSrv_SendMapDefinitions(srv, conn);
     GameSrv_SendWorldAgents(srv, conn, agent);
     GameSrv_BroadcastCreateAgent(srv, agent);
     GameSrv_SendAgentHealthEnergy(srv, conn, agent);
@@ -1489,9 +1659,102 @@ int GameSrv_HandleInstanceLoadRequestPlayers(GameSrv *srv, uint32_t player_id, G
     GameSrv_SendPlayerParty(srv, conn, player->party_id);
     GameSrv_SendUpdatePlayerParty(srv, conn, player->party_id);
 
+    if (player->cinematic != NULL) {
+        GameSrv_SendCinematicData(srv, conn, player->cinematic);
+    }
+
     GameSrv_SendInstanceLoadFinish(srv, conn);
 
+    if (player->cinematic != NULL) {
+        GameSrv_StartCinematic(srv, conn, player, agent);
+    }
+
     return ERR_OK;
+}
+
+int GameSrv_HandleSkipCinematic(GameSrv *srv, uint32_t player_id)
+{
+    GmPlayer *player;
+    if ((player = GameSrv_GetPlayer(srv, player_id)) == NULL) {
+        log_error("Unknown player");
+        return ERR_OK;
+    }
+
+    if (player->cinematic == NULL) {
+        log_warn("Player %" PRIu32 " skipped a cinematic but isn't watching one", player_id);
+        return ERR_OK;
+    }
+    player->cinematic = NULL;
+    player->cinematic_end_time = 0;
+
+    GameConnection *conn;
+    if ((conn = GameSrv_GetConnection(srv, player->conn_token)) == NULL) {
+        log_error("Failed to get player connection");
+        return ERR_OK;
+    }
+
+    // The official servers end it for everyone in the party. OpenTyria has no
+    // party vote yet so the player who skips ends it. The agents are already
+    // in view since the intro sent them again when it started.
+    GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_SKIP_EVERYONE);
+    GameConnection_SendMessage(conn, buffer, sizeof(buffer->header));
+    return ERR_OK;
+}
+
+// Ends the intro of a player who watched it to the end. The client sends
+// nothing when it's over so the server times it. The official servers move the
+// character to where the intro ends, give the control back and send
+// CINEMATIC_END.
+void GameSrv_EndCinematic(GameSrv *srv, GmPlayer *player)
+{
+    const GmCinematic *cinematic = player->cinematic;
+    player->cinematic = NULL;
+    player->cinematic_end_time = 0;
+
+    GameConnection *conn;
+    if ((conn = GameSrv_GetConnection(srv, player->conn_token)) == NULL) {
+        log_error("Failed to get player connection");
+        return;
+    }
+
+    GmAgent *agent;
+    if ((agent = GameSrv_GetAgent(srv, player->agent_id)) == NULL) {
+        log_error("Unknown agent");
+        return;
+    }
+
+    if (cinematic->has_end_position) {
+        GameSrv_WorldTick(srv);
+        agent->position = cinematic->end_position;
+        agent->direction = cinematic->end_direction;
+        agent->rotation = atan2f(agent->direction.y, agent->direction.x);
+        array_clear(&agent->waypoints);
+        agent->waypoint_idx = 0;
+        GameSrv_CancelAgentMovement(agent);
+        GameSrv_BroadcastAgentPosition(srv, agent);
+    }
+
+    GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_WORLD_UPDATE_CONTROLLED_AGENT);
+    GameSrv_UpdatePlayerAgent *controlled = &buffer->update_player_agent;
+    controlled->agent_id = agent->agent_id;
+    controlled->unk0 = 1;
+    GameConnection_SendMessage(conn, buffer, sizeof(*controlled));
+
+    buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CINEMATIC_END);
+    GameConnection_SendMessage(conn, buffer, sizeof(buffer->header));
+}
+
+void GameSrv_UpdateCinematics(GameSrv *srv)
+{
+    for (uint32_t idx = 1; idx < srv->players.size; ++idx) {
+        GmPlayer *player = &srv->players.buffer[idx];
+        if (player->IdHeader.freed || player->player_id != idx || player->cinematic == NULL) {
+            continue;
+        }
+        if (player->cinematic_end_time != 0 && player->cinematic_end_time <= srv->current_frame_time) {
+            GameSrv_EndCinematic(srv, player);
+        }
+    }
 }
 
 int GameSrv_HandleInstanceLoadRequestItems(GameSrv *srv, uint32_t player_id, GameSrv_RequestItems *msg)
@@ -1689,6 +1952,25 @@ int GameSrv_HandleChangeEquippedItemColor(GameSrv *srv, size_t player_id, GameSr
     return ERR_OK;
 }
 
+// The outpost a new character starts in. Only Prophecies (148) was checked
+// against the official servers. The others are where those campaigns start
+// in the game.
+static MapId GameSrv_StartingOutpost(Campaign campaign)
+{
+    switch (campaign) {
+    case Campaign_Prophecies:
+        return MapId_AscalonCityPreSearing;
+    case Campaign_Factions:
+        return MapId_MonasteryOverlook1;
+    case Campaign_Nightfall:
+        return MapId_ChahbekVillage;
+    case Campaign_None:
+        return MapId_GreatTempleOfBalthazarOutpost;
+    default:
+        return MapId_KamadanJewelOfIstanOutpost;
+    }
+}
+
 int GameSrv_HandleCharCreationConfirm(GameSrv *srv, uint32_t player_id, GameSrv_CharCreationConfirm *msg)
 {
     int err;
@@ -1706,7 +1988,7 @@ int GameSrv_HandleCharCreationConfirm(GameSrv *srv, uint32_t player_id, GameSrv_
     DbCharacter character = {0};
     character.char_id = player->char_id;
     character.account_id = player->account_id;
-    character.last_outpost = MapId_KamadanJewelOfIstanOutpost;
+    character.last_outpost = GameSrv_StartingOutpost(player->char_creation_campaign);
     character.sex = cast_u8(app.sex);
     character.height = cast_u8(app.height);
     character.skin_color = cast_u8(app.skin_color);
@@ -1719,8 +2001,16 @@ int GameSrv_HandleCharCreationConfirm(GameSrv *srv, uint32_t player_id, GameSrv_
     character.is_pvp = player->char_creation_campaign == Campaign_None;
     character.helm_status = HelmStatus_Show;
     character.primary_profession = cast_u8(app.primary_profession);
-    // @Cleanup: Add the unlocked profession and unlocked map
+    // @Cleanup: Add the unlocked profession
     character.unlocked_professions = 1 << app.primary_profession;
+    // The official servers list the starting outpost in the unlocked maps.
+    bitmap_set_bit(character.unlocked_maps, character.last_outpost);
+
+    const uint32_t known_modes = CharModeFlags_ReforgedMode | CharModeFlags_DhuumCovenant | CharModeFlags_MelandrusAccord;
+    if ((msg->flags & ~known_modes) != 0) {
+        log_warn("Character creation sent unknown mode flags 0x%" PRIX32, msg->flags & ~known_modes);
+    }
+    character.mode_flags = msg->flags;
 
     GmBag *bag = &player->bags.equipped_items;
     assert(EquippedItemSlot_Count <= bag->slot_count);
@@ -1785,14 +2075,25 @@ int GameSrv_HandleCharCreationConfirm(GameSrv *srv, uint32_t player_id, GameSrv_
         log_error("Failed to create the player bags in database");
     }
 
+    // The official servers send the new character's outpost in MAP_UPDATE_CURRENT
+    // and again in CHAR_CREATION_SUCCESS. The client then asks the login server
+    // for that map. Without the map it waits forever.
+    buffer = GameSrv_BuildMsg(srv, GAME_SMSG_MAP_UPDATE_CURRENT);
+    GameSrv_UpdateCurrentMap *map_msg = &buffer->update_current_map;
+    map_msg->map_id = cast_u16(character.last_outpost);
+    map_msg->unk = 0;
+    GameConnection_SendMessage(conn, buffer, sizeof(*map_msg));
+
     buffer = GameSrv_BuildMsg(srv, GAME_SMSG_CHAR_CREATION_SUCCESS);
     GameSrv_CharCreationSuccess *msg3 = &buffer->char_creation_success;
     uuid_enc_le(msg3->char_id, &player->char_id);
     STATIC_ASSERT(sizeof(msg3->n_name) <= sizeof(msg->n_name));
     msg3->n_name = msg->n_name;
     memcpy_u16(msg3->name, msg->name, msg->n_name);
-    msg3->idk = 0x2211; // what is that?
-    CharacterSettings settings = CharacterSettings_FromDbCharacter(&player->character);
+    msg3->map_id = cast_u16(character.last_outpost);
+    // `player->character` is still empty during character creation so the
+    // settings come from the character that was just saved.
+    CharacterSettings settings = CharacterSettings_FromDbCharacter(&character);
     STATIC_ASSERT(sizeof(settings) <= sizeof(msg3->settings));
     msg3->n_settings = sizeof(settings);
     memcpy(msg3->settings, &settings, sizeof(settings));
@@ -1895,6 +2196,9 @@ int GameSrv_ProcessPlayerMessage(GameSrv *srv, uint16_t player_id, GameCliMsg *m
     case GAME_CMSG_DROP_ITEM:
         err = GameSrv_HandleDropItem(srv, player_id, &msg->drop_item);
         break;
+    case GAME_CMSG_SKIP_CINEMATIC:
+        err = GameSrv_HandleSkipCinematic(srv, player_id);
+        break;
     default:
         log_warn(
             "Unhandled GameSrv packet with header %" PRIu16 " (0x%" PRIX16 ")",
@@ -1926,7 +2230,7 @@ void GameSrv_Update(GameSrv *srv)
 
     uint64_t current_time = sys_get_monotonic_time_ms();
     srv->current_frame_time = current_time;
-    srv->current_instance_time = (uint32_t)(srv->creation_instance_time - current_time);
+    srv->current_instance_time = (uint32_t)(current_time - srv->creation_instance_time);
 
     GameSrv_Poll(srv);
 
@@ -1946,6 +2250,8 @@ void GameSrv_Update(GameSrv *srv)
         GameSrv_ProcessPlayerMessage(srv, msg->player_id, &msg->msg);
     }
     array_clear(&srv->messages);
+
+    GameSrv_UpdateCinematics(srv);
 
     if (GAME_SRV_TIME_BETWEEN_PING_MS <= (current_time - srv->last_ping_request)) {
         srv->last_ping_request = current_time;
@@ -2016,23 +2322,26 @@ int GameSrv_LoadMap(GameSrv *srv)
     if ((err = MapId_FromInt(srv->district.map_id, &map_id)) != 0)
         return err;
 
-    if ((srv->map_static_config = GetMapConfigForMapId(map_id)) == NULL) {
-        log_warn("No config for map %d, falling back to default", (int) map_id);
-        srv->map_static_config = GetMapConfigForMapId(MapId_KamadanJewelOfIstanOutpost);
+    if (GmMapManifest_Load((uint32_t) map_id, &srv->map_manifest) != 0) {
+        log_warn("No manifest for map %d, falling back to Kamadan", (int) map_id);
+        if (GmMapManifest_Load((uint32_t) MapId_KamadanJewelOfIstanOutpost, &srv->map_manifest) != 0) {
+            log_error("Couldn't load the manifest of map %d", (int) map_id);
+            return ERR_UNSUCCESSFUL;
+        }
     }
-
-    if (srv->map_static_config == NULL) {
-        log_error("Couldn't get the static map config for map %d", (int) map_id);
-        return ERR_UNSUCCESSFUL;
-    }
+    srv->map_static_config = &srv->map_manifest->config;
 
     array_uint8_t content = {0};
-    if ((err = FaGetFile(&srv->archive, srv->map_static_config->map_file_id, &content)) != 0) {
+    if ((err = FaSetGetFile(&srv->archives, srv->map_static_config->map_file_id, &content)) != 0) {
         log_error("Couldn't read the file %" PRIu32, srv->map_static_config->map_file_id);
         goto cleanup;
     }
 
     if ((err = GmImportMap(&srv->map_context, (slice_uint8_t) { .ptr = content.ptr, .len = content.len })) != 0) {
+        goto cleanup;
+    }
+
+    if ((err = GameSrv_PopulateMap(srv)) != 0) {
         goto cleanup;
     }
 

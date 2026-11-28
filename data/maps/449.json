@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "map_id": 449,
+  "name": "KamadanJewelOfIstanOutpost",
+  "map_file_id": 214476,
+  "is_explorable": false,
+  "spawnpoints": [
+    {"pos": [-9067,13218,0], "heading": 0}
+  ]
+}

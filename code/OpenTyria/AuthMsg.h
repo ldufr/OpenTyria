@@ -105,6 +105,24 @@ typedef struct AuthSrv_UpdateCharacterSettings {
     uint8_t  extended[64];
 } AuthSrv_UpdateCharacterSettings;
 
+// The client sends its account settings in two steps under one request id.
+// SETTING_UPDATE_SIZE gives the total size and SETTING_UPDATE_CONTENT carries
+// up to 512 bytes of it. The official servers answer with one REQUEST_RESPONSE
+// once all the content arrived. Until then the client holds back its next
+// requests (REQUEST_GAME_INSTANCE when creating a character for example).
+typedef struct AuthSrv_SettingUpdateSize {
+    uint16_t header;
+    uint32_t req_id;
+    uint32_t size;
+} AuthSrv_SettingUpdateSize;
+
+typedef struct AuthSrv_SettingUpdateContent {
+    uint16_t header;
+    uint32_t req_id;
+    uint32_t n_data;
+    uint8_t  data[512];
+} AuthSrv_SettingUpdateContent;
+
 typedef union AuthCliMsg {
     uint16_t                        header;
     uint8_t                         buffer[MSG_MAX_BUFFER_SIZE];
@@ -122,6 +140,8 @@ typedef union AuthCliMsg {
     AuthSrv_AddAccessKey            add_access_key;
     AuthSrv_DeleteCharacter         delete_character;
     AuthSrv_UpdateCharacterSettings update_character_settings;
+    AuthSrv_SettingUpdateSize       setting_update_size;
+    AuthSrv_SettingUpdateContent    setting_update_content;
 } AuthCliMsg;
 
 typedef struct AuthSrv_SessionInfo {
@@ -137,6 +157,20 @@ typedef struct AuthSrv_RequestResponse {
     uint32_t status;
 } AuthSrv_RequestResponse;
 
+// Reply to AUTH_CMSG_ASK_SERVER_RESPONSE. The official servers send it before
+// the REQUEST_RESPONSE with `value` 1. The meaning of `value` isn't known.
+typedef struct AuthSrv_ServerResponse {
+    uint16_t header;
+    uint32_t req_id;
+    uint32_t value;
+} AuthSrv_ServerResponse;
+
+// Bits of AuthSrv_AccountInfo.account_flags. The official servers send 0x1A for an
+// account that accepted the EULA. The client shows the EULA when 0x02 is clear.
+// The meaning of 0x08 and 0x10 isn't known.
+#define AUTH_ACCOUNT_FLAG_EULA_ACCEPTED 0x02
+#define AUTH_ACCOUNT_FLAGS_DEFAULT      0x18
+
 typedef struct AuthSrv_AccountInfo {
     uint16_t header;
     uint32_t req_id;
@@ -149,7 +183,7 @@ typedef struct AuthSrv_AccountInfo {
     uint32_t h003E;
     uint32_t n_unk4;
     uint8_t  unk4[200];
-    uint8_t  eula_accepted;
+    uint8_t  account_flags; // AUTH_ACCOUNT_FLAG_*
     uint32_t unk5;
 } AuthSrv_AccountInfo;
 
@@ -191,6 +225,7 @@ typedef union AuthSrvMsg {
     AuthSrv_AccountSettings   account_settings;
     AuthSrv_SessionInfo       session_info;
     AuthSrv_RequestResponse   request_response;
+    AuthSrv_ServerResponse    server_response;
     AuthSrv_AccountInfo       account_info;
     AuthSrv_CharacterInfo     character_info;
     AuthSrv_FriendStreamEnd   friend_stream_end;

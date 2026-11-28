@@ -48,6 +48,11 @@ typedef struct IoSourceState {
     uintptr_t     token;
 } IoSourceState;
 
+// SAL annotation from the Windows SDK; MinGW-w64 headers don't define it.
+#ifndef __kernel_entry
+# define __kernel_entry
+#endif
+
 __kernel_entry NTSYSCALLAPI NTSTATUS NTAPI NtSetInformationFile(
     HANDLE                 FileHandle,
     PIO_STATUS_BLOCK       IoStatusBlock,

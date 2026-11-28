@@ -46,6 +46,11 @@ uint64_t sys_get_monotonic_time_ms()
     return GetTickCount64();
 }
 
+void sys_sleep_ms(uint32_t ms)
+{
+    Sleep(ms);
+}
+
 int sys_socket(uintptr_t *result, int af, int type, int protocol)
 {
     SOCKET fd;
@@ -81,6 +86,16 @@ int sys_enable_nonblocking(uintptr_t fd, bool enable)
     }
 }
 
+int sys_set_timeouts(uintptr_t fd, uint32_t timeout_ms)
+{
+    DWORD timeout = timeout_ms;
+    if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof(timeout)) == SOCKET_ERROR ||
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, (const char *)&timeout, sizeof(timeout)) == SOCKET_ERROR) {
+        return WSAGetLastError();
+    }
+    return 0;
+}
+
 int sys_connect(uintptr_t fd, const struct sockaddr *addr, int namelen)
 {
     if (connect(fd, addr, namelen) != SOCKET_ERROR) {
@@ -88,6 +103,43 @@ int sys_connect(uintptr_t fd, const struct sockaddr *addr, int namelen)
     } else {
         return WSAGetLastError();
     }
+}
+
+int sys_connect_timeout(uintptr_t fd, const struct sockaddr *addr, int namelen, uint32_t timeout_ms)
+{
+    u_long mode = 1;
+    if (ioctlsocket(fd, FIONBIO, &mode) == SOCKET_ERROR) {
+        return WSAGetLastError();
+    }
+
+    int err = 0;
+    if (connect(fd, addr, namelen) == SOCKET_ERROR) {
+        err = WSAGetLastError();
+        if (err == WSAEWOULDBLOCK) {
+            fd_set writable, failed;
+            FD_ZERO(&writable);
+            FD_ZERO(&failed);
+            FD_SET((SOCKET)fd, &writable);
+            FD_SET((SOCKET)fd, &failed);
+            struct timeval tv = { (long)(timeout_ms / 1000), (long)(timeout_ms % 1000) * 1000 };
+            int ready = select(0, NULL, &writable, &failed, &tv);
+            if (ready == 0) {
+                err = WSAETIMEDOUT;
+            } else if (ready == SOCKET_ERROR) {
+                err = WSAGetLastError();
+            } else {
+                int len = sizeof(err);
+                err = 0;
+                if (getsockopt(fd, SOL_SOCKET, SO_ERROR, (char *)&err, &len) == SOCKET_ERROR) {
+                    err = WSAGetLastError();
+                }
+            }
+        }
+    }
+
+    mode = 0;
+    ioctlsocket(fd, FIONBIO, &mode);
+    return err;
 }
 
 int sys_bind(uintptr_t fd, const struct sockaddr *addr, int namelen)
@@ -270,4 +322,61 @@ bool sys_mutex_try_lock(Mutex *mtx)
 void sys_mutex_unlock(Mutex *mtx)
 {
     LeaveCriticalSection(&mtx->section);
+}
+
+int sys_create_dir(const char *path)
+{
+    char buffer[MAX_PATH * 4];
+    size_t len = strlen(path);
+    if (len == 0 || sizeof(buffer) <= len) {
+        log_error("Invalid folder '%s'", path);
+        return ERR_UNSUCCESSFUL;
+    }
+    memcpy(buffer, path, len + 1);
+
+    // Creates each parent in turn. Creating the drive ("C:") or the server of
+    // a network path fails with an error other than ERROR_ALREADY_EXISTS so
+    // failures are only reported for the full path below.
+    for (size_t idx = 1; idx < len; ++idx) {
+        if (buffer[idx] != '\\' && buffer[idx] != '/') {
+            continue;
+        }
+        char saved = buffer[idx];
+        buffer[idx] = 0;
+        CreateDirectoryA(buffer, NULL);
+        buffer[idx] = saved;
+    }
+
+    if (!CreateDirectoryA(path, NULL) && GetLastError() != ERROR_ALREADY_EXISTS) {
+        log_error("Couldn't create the folder '%s' (err: %lu)", path, GetLastError());
+        return ERR_UNSUCCESSFUL;
+    }
+
+    DWORD attributes = GetFileAttributesA(path);
+    if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0) {
+        log_error("'%s' isn't a folder", path);
+        return ERR_UNSUCCESSFUL;
+    }
+    return 0;
+}
+
+int sys_get_app_data_dir(char *result, size_t size)
+{
+    WCHAR wide[MAX_PATH];
+    HRESULT hr = SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, wide);
+    if (FAILED(hr)) {
+        log_error("Couldn't find the AppData\\Local folder (hr: 0x%08lX)", (unsigned long)hr);
+        return ERR_UNSUCCESSFUL;
+    }
+
+    // UTF-8 like sqlite3_open expects. The manifest (win32/OpenTyria.manifest)
+    // makes UTF-8 the code page of fopen and the *A functions too.
+    char utf8[MAX_PATH * 4];
+    if (WideCharToMultiByte(CP_UTF8, 0, wide, -1, utf8, (int)sizeof(utf8), NULL, NULL) <= 0) {
+        log_error("Couldn't convert the AppData\\Local folder to UTF-8 (err: %lu)", GetLastError());
+        return ERR_UNSUCCESSFUL;
+    }
+
+    stbsp_snprintf(result, (int)size, "%s\\OpenTyria", utf8);
+    return sys_create_dir(result);
 }
