@@ -56,8 +56,10 @@ int sqlite3_column_u16_array(sqlite3_stmt *stmt, int iCol, uint16_t *buffer, siz
     return ERR_OK;
 }
 
+// `size` is the number of uint32_t in the bitmap. A blob shorter than the
+// bitmap leaves the rest cleared.
 #define sqlite3_column_bitmap(stmt, iCol, bm) \
-    sqlite3_column_bitmap_impl((stmt), (iCol), (bm)->bitmap, sizeof((bm)->bitmap))
+    sqlite3_column_bitmap_impl((stmt), (iCol), (bm)->bitmap, ARRAY_SIZE((bm)->bitmap))
 
 int sqlite3_column_bitmap_impl(sqlite3_stmt *stmt, int iCol, uint32_t *buffer, size_t size)
 {
@@ -68,10 +70,13 @@ int sqlite3_column_bitmap_impl(sqlite3_stmt *stmt, int iCol, uint32_t *buffer, s
         return ERR_UNSUCCESSFUL;
     }
 
-    size_t length = (size_t)err / sizeof(unsigned long);
+    size_t length = (size_t)err / sizeof(uint32_t);
     if (size < length) {
+        log_error("Bitmap blob in column %d has %d bytes but the bitmap holds %zu", iCol, err, size * sizeof(uint32_t));
         return ERR_BUFFER_TOO_SMALL;
     }
+
+    memset(buffer, 0, size * sizeof(uint32_t));
 
     const uint32_t *blob;
     if ((blob = sqlite3_column_blob(stmt, iCol)) == NULL) {
@@ -195,8 +200,9 @@ int sqlite3_bind_u32_array(sqlite3_stmt *stmt, int iCol, size_t len, const uint3
     return sqlite3_bind_blob64(stmt, iCol, ptr, len * 4, NULL);
 }
 
+// `len` is the number of uint32_t in the bitmap.
 #define sqlite3_bind_bitmap(stmt, iCol, bm) \
-    sqlite3_bind_bitmap_impl((stmt), (iCol), sizeof((bm)->bitmap), (bm)->bitmap)
+    sqlite3_bind_bitmap_impl((stmt), (iCol), ARRAY_SIZE((bm)->bitmap), (bm)->bitmap)
 
 int sqlite3_bind_bitmap_impl(sqlite3_stmt *stmt, int iCol, size_t len, const uint32_t *ptr)
 {
@@ -252,6 +258,43 @@ int close_stmt_and_ret(int ret, sqlite3_stmt *stmt)
     return ret;
 }
 
+static char Db_AppDataFolderBuffer[1024];
+static char Db_DefaultPathBuffer[1024];
+static char Db_BackupFolderBuffer[1024];
+
+int Db_InitPaths(void)
+{
+    char dir[1024];
+    int ret;
+    if ((ret = sys_get_app_data_dir(dir, sizeof(dir))) != 0) {
+        return ret;
+    }
+
+    const char *sep = PLATFORM_WINDOWS ? "\\" : "/";
+    stbsp_snprintf(Db_AppDataFolderBuffer, sizeof(Db_AppDataFolderBuffer), "%s", dir);
+    stbsp_snprintf(Db_DefaultPathBuffer, sizeof(Db_DefaultPathBuffer), "%s%sdatabase.db", dir, sep);
+    stbsp_snprintf(Db_BackupFolderBuffer, sizeof(Db_BackupFolderBuffer), "%s%sbackups", dir, sep);
+    return 0;
+}
+
+const char* Db_AppDataFolder(void)
+{
+    assert(Db_AppDataFolderBuffer[0] != 0 && "Db_InitPaths wasn't called");
+    return Db_AppDataFolderBuffer;
+}
+
+const char* Db_DefaultPath(void)
+{
+    assert(Db_DefaultPathBuffer[0] != 0 && "Db_InitPaths wasn't called");
+    return Db_DefaultPathBuffer;
+}
+
+const char* Db_BackupFolder(void)
+{
+    assert(Db_BackupFolderBuffer[0] != 0 && "Db_InitPaths wasn't called");
+    return Db_BackupFolderBuffer;
+}
+
 int Db_Open(Database *result, const char *path)
 {
     int err;
@@ -265,6 +308,7 @@ int Db_Open(Database *result, const char *path)
     }
 
     sqlite3 *conn = result->conn;
+    sqlite3_busy_timeout(conn, DB_BUSY_TIMEOUT_MS);
 
     const char *SQL_GET_FRIENDS = "SELECT * FROM friendships WHERE account_id = ?;";
     if ((err = sqlite3_prepare_v2(conn, SQL_GET_FRIENDS, -1, &result->stmt_select_friendships, 0)) != SQLITE_OK) {
@@ -344,7 +388,7 @@ int Db_Open(Database *result, const char *path)
         goto exit_on_error;
     }
 
-    sql = "INSERT INTO items (account_id, char_id, bag_model_id, slot, quantity, dye_tint, dye_colors, model_id, file_id, flags, item_type, profession) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+    sql = "INSERT INTO items (account_id, char_id, bag_model_id, slot, quantity, dye_tint, dye_colors, model_id, file_id, flags, item_type, profession, materials, value, unk1, name, modifiers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
     if ((err = sqlite3_prepare_v2(conn, sql, -1, &result->stmt_create_item, 0)) != SQLITE_OK) {
         goto exit_on_error;
     }
@@ -359,8 +403,14 @@ int Db_Open(Database *result, const char *path)
     }
 
     array_clear(&builder);
-    appendf(&builder, "UPDATE %s SET %s = ? WHERE %s = ?;", "accounts", DbAccountColsName[DbAccountCols_current_char_id]);
+    appendf(&builder, "UPDATE %s SET %s = ? WHERE %s = ?;", "accounts", DbAccountColsName[DbAccountCols_current_char_id], DbAccountColsName[DbAccountCols_account_id]);
     if ((err = sqlite3_prepare_v2(conn, builder.ptr, (int)builder.len, &result->stmt_update_last_played_character, 0)) != SQLITE_OK) {
+        goto exit_on_error;
+    }
+
+    array_clear(&builder);
+    appendf(&builder, "UPDATE %s SET %s = ? WHERE %s = ?;", "accounts", DbAccountColsName[DbAccountCols_eula_accepted], DbAccountColsName[DbAccountCols_account_id]);
+    if ((err = sqlite3_prepare_v2(conn, builder.ptr, (int)builder.len, &result->stmt_update_eula_accepted, 0)) != SQLITE_OK) {
         goto exit_on_error;
     }
 
@@ -430,7 +480,11 @@ void Db_Close(Database *database)
     }
 
     if ((err = sqlite3_finalize(database->stmt_update_last_played_character)) != SQLITE_OK) {
-        log_error("Failed to finalize 'stmt_select_character_items', err: %d (%s)", err, sqlite3_errstr(err));
+        log_error("Failed to finalize 'stmt_update_last_played_character', err: %d (%s)", err, sqlite3_errstr(err));
+    }
+
+    if ((err = sqlite3_finalize(database->stmt_update_eula_accepted)) != SQLITE_OK) {
+        log_error("Failed to finalize 'stmt_update_eula_accepted', err: %d (%s)", err, sqlite3_errstr(err));
     }
 
     if ((err = sqlite3_close_v2(database->conn)) != SQLITE_OK) {
@@ -462,7 +516,7 @@ int DbCharacter_from_stmt(sqlite3_stmt *stmt, int idx, DbCharacter *result)
         ((err = sqlite3_column_u32(stmt, idx + DbCharacterCols_skill_points, &result->skill_points)) != 0) ||
         ((err = sqlite3_column_u32(stmt, idx + DbCharacterCols_skill_points_total, &result->skill_points_total)) != 0) ||
         ((err = sqlite3_column_u32(stmt, idx + DbCharacterCols_experience, &result->experience)) != 0) ||
-        ((err = sqlite3_column_u16(stmt, idx + DbCharacterCols_gold, &result->gold)) != 0) ||
+        ((err = sqlite3_column_u32(stmt, idx + DbCharacterCols_gold, &result->gold)) != 0) ||
         ((err = sqlite3_column_u8(stmt, idx + DbCharacterCols_active_weapon_set, &result->active_weapon_set)) != 0) ||
         ((err = sqlite3_column_u8(stmt, idx + DbCharacterCols_primary_profession, &result->primary_profession)) != 0) ||
         ((err = sqlite3_column_u8(stmt, idx + DbCharacterCols_secondary_profession, &result->secondary_profession)) != 0) ||
@@ -491,6 +545,8 @@ int DbCharacter_from_stmt(sqlite3_stmt *stmt, int idx, DbCharacter *result)
         ((err = sqlite3_column_u16(stmt, idx + DbCharacterCols_colors_head, &result->colors_head)) != 0) ||
         ((err = sqlite3_column_u16(stmt, idx + DbCharacterCols_colors_boots, &result->colors_boots)) != 0) ||
         ((err = sqlite3_column_u16(stmt, idx + DbCharacterCols_colors_gloves, &result->colors_gloves)) != 0) ||
+        ((err = sqlite3_column_u32(stmt, idx + DbCharacterCols_mode_flags, &result->mode_flags)) != 0) ||
+        ((err = sqlite3_column_u8(stmt, idx + DbCharacterCols_entered_game, &result->entered_game)) != 0) ||
         ((err != 0))
     ) {
         return ERR_SERVER_ERROR;
@@ -505,7 +561,7 @@ int DbAccount_from_stmt(sqlite3_stmt *stmt, int idx, DbAccount *result)
         ((err = sqlite3_column_i64(stmt, idx + DbAccountCols_created_at, &result->created_at)) != 0) ||
         ((err = sqlite3_column_i64(stmt, idx + DbAccountCols_updated_at, &result->updated_at)) != 0) ||
         ((err = sqlite3_column_bool(stmt, idx + DbAccountCols_eula_accepted, &result->eula_accepted)) != 0) ||
-        ((err = sqlite3_column_uuid(stmt, idx + DbAccountCols_current_char_id, &result->current_char_id)) != 0) ||
+        ((err = sqlite3_column_uuid_or(stmt, idx + DbAccountCols_current_char_id, null_uuid, &result->current_char_id)) != 0) ||
         ((err = sqlite3_column_u16(stmt, idx + DbAccountCols_current_territory, &result->current_territory)) != 0) ||
         ((err = sqlite3_column_u16(stmt, idx + DbAccountCols_storage_gold, &result->storage_gold)) != 0) ||
         ((err = sqlite3_column_u32(stmt, idx + DbAccountCols_balthazar_points_max, &result->balthazar_points_max)) != 0) ||
@@ -757,7 +813,7 @@ int Db_CreateCharacter(
         (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_skill_points, character->skill_points)) != SQLITE_OK ||
         (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_skill_points_total, character->skill_points_total)) != SQLITE_OK ||
         (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_experience, character->experience)) != SQLITE_OK ||
-        (err = sqlite3_bind_u16(stmt, 1 + DbCharacterCols_gold, character->gold)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_gold, character->gold)) != SQLITE_OK ||
         (err = sqlite3_bind_u8(stmt, 1 + DbCharacterCols_active_weapon_set, character->active_weapon_set)) != SQLITE_OK ||
         (err = sqlite3_bind_u8(stmt, 1 + DbCharacterCols_primary_profession, character->primary_profession)) != SQLITE_OK ||
         (err = sqlite3_bind_u8(stmt, 1 + DbCharacterCols_secondary_profession, character->secondary_profession)) != SQLITE_OK ||
@@ -765,6 +821,7 @@ int Db_CreateCharacter(
         (err = sqlite3_bind_bitmap(stmt, 1 + DbCharacterCols_unlocked_maps, &character->unlocked_maps)) != SQLITE_OK ||
         (err = sqlite3_bind_bitmap(stmt, 1 + DbCharacterCols_completed_missions_nm, &character->completed_missions_nm)) != SQLITE_OK ||
         (err = sqlite3_bind_bitmap(stmt, 1 + DbCharacterCols_completed_bonuses_nm, &character->completed_bonuses_nm)) != SQLITE_OK ||
+        (err = sqlite3_bind_bitmap(stmt, 1 + DbCharacterCols_completed_missions_hm, &character->completed_missions_hm)) != SQLITE_OK ||
         (err = sqlite3_bind_bitmap(stmt, 1 + DbCharacterCols_completed_bonuses_hm, &character->completed_bonuses_hm)) != SQLITE_OK ||
         (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_unlocked_professions, character->unlocked_professions)) != SQLITE_OK ||
         (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_skill1, character->skill1)) != SQLITE_OK ||
@@ -785,6 +842,8 @@ int Db_CreateCharacter(
         (err = sqlite3_bind_u16(stmt, 1 + DbCharacterCols_colors_head, character->colors_head)) != SQLITE_OK ||
         (err = sqlite3_bind_u16(stmt, 1 + DbCharacterCols_colors_boots, character->colors_boots)) != SQLITE_OK ||
         (err = sqlite3_bind_u16(stmt, 1 + DbCharacterCols_colors_gloves, character->colors_gloves)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 1 + DbCharacterCols_mode_flags, character->mode_flags)) != SQLITE_OK ||
+        (err = sqlite3_bind_u8(stmt, 1 + DbCharacterCols_entered_game, character->entered_game)) != SQLITE_OK ||
         (err != SQLITE_OK)
     ) {
         log_error(
@@ -882,7 +941,12 @@ int Db_CreateItem(Database *database, DbItem *item)
         (err = sqlite3_bind_u32(stmt, 9, item->file_id)) != SQLITE_OK ||
         (err = sqlite3_bind_u32(stmt, 10, item->flags)) != SQLITE_OK ||
         (err = sqlite3_bind_u8(stmt, 11, item->item_type)) != SQLITE_OK ||
-        (err = sqlite3_bind_u8(stmt, 12, item->profession)) != SQLITE_OK)
+        (err = sqlite3_bind_u8(stmt, 12, item->profession)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16(stmt, 13, item->materials)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 14, item->value)) != SQLITE_OK ||
+        (err = sqlite3_bind_u8(stmt, 15, item->unk1)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16_array(stmt, 16, item->name.len, item->name.buf)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32_array(stmt, 17, item->modifiers.len, item->modifiers.buf)) != SQLITE_OK)
     {
         log_error(
             "Failed to bind values to a statement, err: %d (%s)",
@@ -895,7 +959,7 @@ int Db_CreateItem(Database *database, DbItem *item)
     if ((err = sqlite3_step(stmt)) == SQLITE_DONE) {
         return_close(ERR_OK, stmt);
     } else {
-        log_error("Failed to create a bag, err: %d (%s)", err, sqlite3_errstr(err));
+        log_error("Failed to create an item, err: %d (%s)", err, sqlite3_errstr(err));
         return_close(ERR_UNSUCCESSFUL, stmt);
     }
 }
@@ -928,7 +992,12 @@ int DbItem_from_stmt(sqlite3_stmt *stmt, int idx, DbItem *result)
         ((err = sqlite3_column_u8(stmt, idx + DbItemCols_profession, &result->profession)) != 0) ||
         ((err = sqlite3_column_u32(stmt, idx + DbItemCols_model_id, &result->model_id)) != 0) ||
         ((err = sqlite3_column_u32(stmt, idx + DbItemCols_file_id, &result->file_id)) != 0) ||
-        ((err = sqlite3_column_u32(stmt, idx + DbItemCols_flags, &result->flags)) != 0)
+        ((err = sqlite3_column_u32(stmt, idx + DbItemCols_flags, &result->flags)) != 0) ||
+        ((err = sqlite3_column_u16(stmt, idx + DbItemCols_materials, &result->materials)) != 0) ||
+        ((err = sqlite3_column_u32(stmt, idx + DbItemCols_value, &result->value)) != 0) ||
+        ((err = sqlite3_column_u8(stmt, idx + DbItemCols_unk1, &result->unk1)) != 0) ||
+        ((err = sqlite3_column_u16_array(stmt, idx + DbItemCols_name, result->name.buf, ARRAY_SIZE(result->name.buf), &result->name.len)) != 0) ||
+        ((err = sqlite3_column_u32_array(stmt, idx + DbItemCols_modifiers, result->modifiers.buf, ARRAY_SIZE(result->modifiers.buf), &result->modifiers.len)) != 0)
     ) {
         return ERR_SERVER_ERROR;
     }
@@ -992,4 +1061,473 @@ int Db_UpdateLastPlayedCharacter(Database *database, GmUuid account_id, GmUuid c
     }
 
     return_close(ERR_OK, stmt);
+}
+
+int Db_UpdateEulaAccepted(Database *database, GmUuid account_id, bool eula_accepted)
+{
+    int err;
+
+    sqlite3_stmt *stmt = database->stmt_update_eula_accepted;
+    if ((err = sqlite3_bind_int(stmt, 1, eula_accepted ? 1 : 0)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 2, account_id)) != SQLITE_OK)
+    {
+        log_error(
+            "Failed to bind values to a statement, err: %d (%s)",
+            err,
+            sqlite3_errstr(err)
+        );
+        return_close(ERR_SERVER_ERROR, stmt);
+    }
+
+    if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        return_close(ERR_UNSUCCESSFUL, stmt);
+    }
+
+    return_close(ERR_OK, stmt);
+}
+
+int Db_SetCharacterEnteredGame(Database *database, GmUuid account_id, GmUuid char_id)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "UPDATE characters SET entered_game = 1 WHERE account_id = ? AND char_id = ?;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, account_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 2, char_id)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+int Db_UpdateLastOutpost(Database *database, GmUuid account_id, GmUuid char_id, uint16_t map_id)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "UPDATE characters SET last_outpost = ? WHERE account_id = ? AND char_id = ?;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_u32(stmt, 1, map_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 2, account_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 3, char_id)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+// Runs `sql` whose parameters are the account, the character and then
+// `values` (bound as integers).
+static int Db_ExecCharacter(Database *database, const char *sql, GmUuid account_id, GmUuid char_id, const int64_t *values, size_t n_values)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(database->conn, sql, -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, account_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 2, char_id)) != SQLITE_OK)
+    {
+        result = ERR_SERVER_ERROR;
+    }
+    for (size_t idx = 0; idx < n_values && result == ERR_OK; ++idx) {
+        if ((err = sqlite3_bind_int64(stmt, (int)idx + 3, values[idx])) != SQLITE_OK) {
+            result = ERR_SERVER_ERROR;
+        }
+    }
+    if (result != ERR_OK) {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+int Db_DeleteItem(Database *database, GmUuid account_id, GmUuid char_id, uint8_t bag_model_id, uint16_t slot)
+{
+    int64_t values[] = { bag_model_id, slot };
+    return Db_ExecCharacter(
+        database,
+        "DELETE FROM items WHERE account_id = ? AND char_id = ? AND bag_model_id = ? AND slot = ?;",
+        account_id, char_id, values, ARRAY_SIZE(values));
+}
+
+int Db_UpdateCharacterGold(Database *database, GmUuid account_id, GmUuid char_id, uint32_t gold)
+{
+    int64_t values[] = { gold };
+    return Db_ExecCharacter(
+        database,
+        "UPDATE characters SET gold = ?3 WHERE account_id = ?1 AND char_id = ?2;",
+        account_id, char_id, values, ARRAY_SIZE(values));
+}
+
+int Db_UpdateCharacterExperience(Database *database, GmUuid account_id, GmUuid char_id, uint32_t experience)
+{
+    int64_t values[] = { experience };
+    return Db_ExecCharacter(
+        database,
+        "UPDATE characters SET experience = ?3 WHERE account_id = ?1 AND char_id = ?2;",
+        account_id, char_id, values, ARRAY_SIZE(values));
+}
+
+// The level, the experience and the skill points of a character after a
+// level up (see GmLevel.c).
+int Db_UpdateCharacterProgress(Database *database, GmUuid account_id, GmUuid char_id, const DbCharacter *character)
+{
+    int64_t values[] = { character->level, character->experience, character->skill_points, character->skill_points_total };
+    return Db_ExecCharacter(
+        database,
+        "UPDATE characters SET level = ?3, experience = ?4, skill_points = ?5, skill_points_total = ?6 "
+        "WHERE account_id = ?1 AND char_id = ?2;",
+        account_id, char_id, values, ARRAY_SIZE(values));
+}
+
+// The skill bar and the unlocked skills of a character.
+int Db_UpdateCharacterSkills(Database *database, GmUuid account_id, GmUuid char_id, const DbCharacter *character)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(database->conn,
+        "UPDATE characters SET skill1 = ?3, skill2 = ?4, skill3 = ?5, skill4 = ?6, skill5 = ?7, skill6 = ?8, "
+        "skill7 = ?9, skill8 = ?10, unlocked_skills = ?11 WHERE account_id = ?1 AND char_id = ?2;", -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+    const uint32_t skills[] = {character->skill1, character->skill2, character->skill3, character->skill4,
+        character->skill5, character->skill6, character->skill7, character->skill8};
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, account_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_uuid(stmt, 2, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_bitmap(stmt, 11, &character->unlocked_skills)) != SQLITE_OK)
+    {
+        result = ERR_SERVER_ERROR;
+    }
+    for (size_t idx = 0; idx < ARRAY_SIZE(skills) && result == ERR_OK; ++idx) {
+        if ((err = sqlite3_bind_int64(stmt, (int)idx + 3, skills[idx])) != SQLITE_OK) {
+            result = ERR_SERVER_ERROR;
+        }
+    }
+    if (result != ERR_OK) {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+bool Db_AlwaysShowLoginMessage(Database *database)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(database->conn, "SELECT value FROM settings WHERE key = ?;", -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_warn("Failed to read the setting '%s', err: %d (%s)", DB_SETTING_ALWAYS_SHOW_LOGIN_MESSAGE, err, sqlite3_errmsg(database->conn));
+        return false;
+    }
+
+    bool result = false;
+    sqlite3_bind_text(stmt, 1, DB_SETTING_ALWAYS_SHOW_LOGIN_MESSAGE, -1, SQLITE_STATIC);
+    if ((err = sqlite3_step(stmt)) == SQLITE_ROW) {
+        const char *value = (const char *)sqlite3_column_text(stmt, 0);
+        result = value != NULL && strcmp(value, "1") == 0;
+    } else if (err != SQLITE_DONE) {
+        log_warn("Failed to read the setting '%s', err: %d (%s)", DB_SETTING_ALWAYS_SHOW_LOGIN_MESSAGE, err, sqlite3_errstr(err));
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+// The quest log and the mission objectives (see GmStory.h).
+
+int Db_GetCharacterQuests(Database *database, GmUuid char_id, GmQuestEntry **result)
+{
+    stbds_arrsetlen(*result, 0);
+
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "SELECT quest_id, map_id, stage, completed FROM character_quests WHERE char_id = ? ORDER BY rowid;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result_err = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK) {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result_err = ERR_SERVER_ERROR;
+    } else {
+        while ((err = sqlite3_step(stmt)) == SQLITE_ROW) {
+            GmQuestEntry entry = {0};
+            entry.quest_id = (uint32_t)sqlite3_column_int64(stmt, 0);
+            entry.map_id = (uint16_t)sqlite3_column_int(stmt, 1);
+            entry.stage = (uint32_t)sqlite3_column_int64(stmt, 2);
+            entry.completed = sqlite3_column_int(stmt, 3) != 0;
+            stbds_arrput(*result, entry);
+        }
+        if (err != SQLITE_DONE) {
+            log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+            result_err = ERR_UNSUCCESSFUL;
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return result_err;
+}
+
+int Db_SetCharacterQuest(Database *database, GmUuid char_id, const GmQuestEntry *entry)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "INSERT INTO character_quests (char_id, quest_id, map_id, stage, completed) VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT (char_id, quest_id) DO UPDATE SET map_id = excluded.map_id, stage = excluded.stage, completed = excluded.completed;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 2, entry->quest_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16(stmt, 3, entry->map_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 4, entry->stage)) != SQLITE_OK ||
+        (err = sqlite3_bind_int(stmt, 5, entry->completed ? 1 : 0)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+// The ranks of the character's attributes by attribute id. The others are 0.
+int Db_GetCharacterAttributes(Database *database, GmUuid char_id, uint8_t *ranks, size_t count)
+{
+    memset(ranks, 0, count);
+
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "SELECT attribute, rank FROM character_attributes WHERE char_id = ?;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK) {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else {
+        while ((err = sqlite3_step(stmt)) == SQLITE_ROW) {
+            int64_t attribute = sqlite3_column_int64(stmt, 0);
+            int64_t rank = sqlite3_column_int64(stmt, 1);
+            if (0 <= attribute && (size_t)attribute < count && 0 <= rank && rank <= UINT8_MAX) {
+                ranks[attribute] = (uint8_t)rank;
+            } else {
+                log_warn("Ignored attribute %lld at rank %lld", (long long)attribute, (long long)rank);
+            }
+        }
+        if (err != SQLITE_DONE) {
+            log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+            result = ERR_UNSUCCESSFUL;
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+int Db_SetCharacterAttribute(Database *database, GmUuid char_id, uint32_t attribute, uint32_t rank)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "INSERT INTO character_attributes (char_id, attribute, rank) VALUES (?, ?, ?) "
+        "ON CONFLICT (char_id, attribute) DO UPDATE SET rank = excluded.rank;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 2, attribute)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 3, rank)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+// The quest leaves the quest log as if it was never added.
+int Db_DeleteCharacterQuest(Database *database, GmUuid char_id, uint32_t quest_id)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "DELETE FROM character_quests WHERE char_id = ? AND quest_id = ?;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 2, quest_id)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+int Db_GetCharacterObjectives(Database *database, GmUuid char_id, uint16_t map_id, GmObjectiveEntry **result)
+{
+    stbds_arrsetlen(*result, 0);
+
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "SELECT objective_id, completed FROM character_objectives WHERE char_id = ? AND map_id = ? ORDER BY rowid;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result_err = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16(stmt, 2, map_id)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result_err = ERR_SERVER_ERROR;
+    } else {
+        while ((err = sqlite3_step(stmt)) == SQLITE_ROW) {
+            GmObjectiveEntry entry = {0};
+            entry.objective_id = (uint32_t)sqlite3_column_int64(stmt, 0);
+            entry.completed = sqlite3_column_int(stmt, 1) != 0;
+            stbds_arrput(*result, entry);
+        }
+        if (err != SQLITE_DONE) {
+            log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+            result_err = ERR_UNSUCCESSFUL;
+        }
+    }
+
+    sqlite3_finalize(stmt);
+    return result_err;
+}
+
+int Db_SetCharacterObjective(Database *database, GmUuid char_id, uint16_t map_id, const GmObjectiveEntry *entry)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "INSERT INTO character_objectives (char_id, map_id, objective_id, completed) VALUES (?, ?, ?, ?) "
+        "ON CONFLICT (char_id, map_id, objective_id) DO UPDATE SET completed = excluded.completed;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16(stmt, 2, map_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u32(stmt, 3, entry->objective_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_int(stmt, 4, entry->completed ? 1 : 0)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
+}
+
+// Every mission objective of the map so the map's story starts over.
+int Db_DeleteCharacterObjectives(Database *database, GmUuid char_id, uint16_t map_id)
+{
+    sqlite3_stmt *stmt;
+    int err = sqlite3_prepare_v2(
+        database->conn,
+        "DELETE FROM character_objectives WHERE char_id = ? AND map_id = ?;",
+        -1, &stmt, NULL);
+    if (err != SQLITE_OK) {
+        log_error("Failed to prepare a statement, err: %d (%s)", err, sqlite3_errmsg(database->conn));
+        return ERR_SERVER_ERROR;
+    }
+
+    int result = ERR_OK;
+    if ((err = sqlite3_bind_uuid(stmt, 1, char_id)) != SQLITE_OK ||
+        (err = sqlite3_bind_u16(stmt, 2, map_id)) != SQLITE_OK)
+    {
+        log_error("Failed to bind values to a statement, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_SERVER_ERROR;
+    } else if ((err = sqlite3_step(stmt)) != SQLITE_DONE) {
+        log_warn("Query failed, err: %d (%s)", err, sqlite3_errstr(err));
+        result = ERR_UNSUCCESSFUL;
+    }
+
+    sqlite3_finalize(stmt);
+    return result;
 }

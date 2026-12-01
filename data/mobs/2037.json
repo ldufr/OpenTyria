@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 2037,
+  "name_text": "Ascalonian Settler",
+  "agent_names": ["Serenity [Costume Maker]"],
+  "npc_update_properties": [2037,116225,0,1677721600,0,524,3,10,[4423, 33757, 35817, 11080]],
+  "model_files": [130129],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

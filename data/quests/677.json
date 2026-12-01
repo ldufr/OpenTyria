@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 677, "name_text": "Take the Shortcut (Skip Tutorial)", "giver_text": "Kormir",
+      "objectives_text": "{s}Make your way to Chahbek Village.",
+      "description_text": "If we take this route to Chahbek Village, we can hope for no support from our watch post nearby. It is faster, but you must be sure of yourself and your abilities if we hope to have any chance of success.\n\nReward:\n2000 Experience\nKoss joins your party.",
+      "quest_add": [677,[6216,4730],0,490,40,[24965],[33025, 11687, 52452, 63448, 7883],[33025, 12900, 33645, 37571, 31537],490],
+      "general_info": [677,42,[24965],[33025, 11687, 52452, 63448, 7883],[33025, 12900, 33645, 37571, 31537],490],
+      "name": [677,[10998, 49591, 53037, 4897, 266, 33025, 11688, 43234, 51004, 17047, 1]],
+      "description": [677,[33025, 11690, 64221, 63501, 24728, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 2256, 2, 33025, 1605, 53376, 33454, 24278, 266, 33025, 14504, 1],[10997, 50642, 61219, 3064, 266, 33025, 11688, 43234, 51004, 17047, 1, 2, 10997, 50642, 61219, 3064, 266, 33025, 11689, 50119, 64006, 17261, 1, 2, 10998, 49591, 53037, 4897, 266, 10993, 48877, 47929, 23300, 266, 33025, 15630, 47229, 52019, 22594, 1, 1]],
+      "markers": [[677,[4609,-1464],0,490], [677,[3482,-5167],0,544], [677,["inf","inf"],0,544]], "removed": 1,
+      "givers": [
+        {"map_id": 490, "npc_id": 4916, "model_id": "0x20001334", "position": [10331,6387,0], "dialog_id": "0x0082A501", "seen": 1}
+      ],
+      "completions": [
+        {"map_id": 544, "npc_id": 4751, "model_id": "0x2000128F", "position": [3482,-5167,0], "dialog_id": "0x0082A507", "seen": 1,
+          "reward": [
+            {"seen": 1, "quests_before": [{"quest_id": 677, "flags": "0x2A"}], "messages": [
+                {"t": 83, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [677]},
+                {"t": 84, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1992, 55226, 42363, 9363, 266, 33025, 11687, 52452, 63448, 7883, 1]]},
+                {"t": 86, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [2,10]},
+                {"t": 89, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [10,0]},
+                {"t": 90, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [0,2000]},
+                {"t": 92, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [14,1]},
+                {"t": 93, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [13,1]},
+                {"t": 93, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [9,1]},
+                {"t": 104, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [37,39,2]},
+                {"t": 106, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[2052, 269, 258, 257, 258]]},
+                {"t": 107, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [2,10]},
+                {"t": 108, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1995, 41500, 34993, 27330, 257, 2256]]},
+                {"t": 109, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [2,10]},
+                {"t": 115, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[33025, 18323, 64928, 59618, 26692, 266, 33025, 14504, 1]]},
+                {"t": 116, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [2,10]},
+                {"t": 117, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [677]},
+                {"t": 121, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,14,5]},
+                {"t": 122, "name": "GAME_SMSG_DIALOG_BODY", "header": 128, "fields": [[33025, 12490, 58832, 61799, 25343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 263, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 506, 2, 263]]},
+                {"t": 123, "name": "GAME_SMSG_DIALOG_SENDER", "header": 129, "fields": [14]},
+                {"t": 124, "name": "GAME_SMSG_DIALOG_BUTTON", "header": 126, "fields": [16,[33025, 12491, 53798, 53000, 6875],8570113,4294967295]},
+                {"t": 125, "name": "GAME_SMSG_DIALOG_BUTTON", "header": 126, "fields": [17,[33025, 12492, 54493, 45176, 31498],8570114,4294967295]},
+                {"t": 126, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,14,5]}
+              ]}
+          ]}
+      ]}
+}

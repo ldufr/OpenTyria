@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 5122,
+  "name_text": "Corsair Spotter",
+  "agent_names": ["Corsair"],
+  "npc_update_properties": [5122,243684,0,1677721600,0,12,2,0,[33025, 18136, 54987, 63507, 17371]],
+  "model_files": [245362],
+  "maps": [{"map_id": 544, "agents": 2}],
+  "teams": ["0x6D6F6E31"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 807947025, "max": 807947025, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

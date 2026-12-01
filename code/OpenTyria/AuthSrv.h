@@ -27,6 +27,8 @@ typedef struct Connection {
     uintptr_t  token;
     IoSource   source;
     SocketAddr peer_addr;
+    // The address the peer reached this server on.
+    SocketAddr local_addr;
     uint8_t    incoming[256];
     size_t     n_incoming;
     bool       writable;
@@ -45,6 +47,7 @@ typedef struct AuthConnection {
     uintptr_t        token;
     IoSource         source;
     SocketAddr       peer_addr;
+    SocketAddr       local_addr;
     array_uint8_t    incoming;
     array_uint8_t    outgoing;
     bool             writable;
@@ -64,8 +67,16 @@ typedef struct AuthConnection {
     PlayerStatus     player_status;
     bool             connected;
     DbAccount        account;
+    // Clears AUTH_ACCOUNT_FLAG_EULA_ACCEPTED so the client shows the EULA
+    // screen (the login message on patched clients).
+    bool             show_login_message;
     DbCharacterArray characters;
     size_t           selected_character_idx;
+    // The account settings update in progress (SETTING_UPDATE_SIZE).
+    bool             setting_update_pending;
+    uint32_t         setting_update_req_id;
+    uint32_t         setting_update_size;
+    uint32_t         setting_update_received;
 } AuthConnection;
 
 void AuthConnection_Free(AuthConnection *conn);
@@ -106,6 +117,9 @@ typedef struct GlobalAccountRegistry {
     uint32_t  current_server_id;
     uint32_t  current_player_id;
     uintptr_t auth_conn_token;
+    // The current server comes from a transfer between game servers and not
+    // from REQUEST_GAME_INSTANCE.
+    bool      transferred;
 } GlobalAccountRegistry;
 
 typedef enum AuthTransferType {
@@ -127,6 +141,7 @@ typedef struct AuthTransfer {
             uint32_t  player_id;
             uint32_t  player_token;
             GmUuid    char_id;
+            GmUuid    account_id;
         } game;
     };
 } AuthTransfer;
@@ -156,6 +171,14 @@ typedef struct AuthSrv {
     GlobalAccountRegistry   *accounts;
     SocketAddr               internal_address;
     GameSrvMetadata         *games;
+    // Sent to players outside the local network as the game server address.
+    // Players on this computer or the local network get the address they
+    // reached the server on.
+    SocketAddr               public_address;
+    bool                     has_public_address;
+    // The accounts logged in. Written by the server thread and read by the
+    // webgate thread.
+    uint32_t volatile        player_count;
 } AuthSrv;
 
 int  AuthSrv_Setup(AuthSrv *srv);
@@ -163,4 +186,4 @@ void AuthSrv_Free(AuthSrv *srv);
 int  AuthSrv_Bind(AuthSrv *srv, const char *addr, size_t addr_len);
 void AuthSrv_Update(AuthSrv *srv);
 
-void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, uint16_t map_id);
+void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, GmDistrict district);

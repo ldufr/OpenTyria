@@ -13,7 +13,7 @@ void copy_array_from_le32dec(uint32_t *dst, const uint8_t *src, size_t count)
 }
 
 int unpack_helper(
-    MsgField *fields, size_t n_fields, size_t *out_consumed,
+    MsgField *fields, size_t n_fields, size_t *out_consumed, size_t *out_written,
     const uint8_t *input, size_t n_input,
     uint8_t *buffer, size_t n_buffer)
 {
@@ -184,14 +184,16 @@ int unpack_helper(
             for (size_t jdx = 0; jdx < array_size; ++jdx) {
                 size_t next_field = idx + 1;
                 size_t sub_consumed;
+                size_t sub_written;
                 int err = unpack_helper(
-                    &fields[next_field], n_fields - next_field, &sub_consumed,
+                    &fields[next_field], n_fields - next_field, &sub_consumed, &sub_written,
                     &input[consumed], n_input - consumed,
                     &buffer[wpos], n_buffer - wpos);
                 if (err != 0) {
                     return err;
                 }
                 consumed += sub_consumed;
+                wpos += sub_written;
             }
 
             idx = n_fields;
@@ -202,6 +204,7 @@ int unpack_helper(
     }
 
     *out_consumed = consumed;
+    *out_written = wpos;
     return 0;
 }
 
@@ -210,8 +213,9 @@ int unpack_msg(
     const uint8_t *input, size_t n_input,
     uint8_t *buffer, size_t n_buffer)
 {
+    size_t written;
     memset(buffer, 0, format.unpack_size);
-    return unpack_helper(format.fields, format.count, consumed, input, n_input, buffer, n_buffer);
+    return unpack_helper(format.fields, format.count, consumed, &written, input, n_input, buffer, n_buffer);
 }
 
 void copy_array_to_le16enc(uint8_t *dst, const uint16_t *src, size_t count)
@@ -229,7 +233,7 @@ void copy_array_to_le32enc(uint8_t *dst, const uint32_t *src, size_t count)
 }
 
 int pack_helper(
-    MsgField *fields, size_t n_fields, size_t *out_written,
+    MsgField *fields, size_t n_fields, size_t *out_consumed, size_t *out_written,
     const uint8_t *input, size_t n_input,
     uint8_t *buffer, size_t n_buffer)
 {
@@ -401,15 +405,16 @@ int pack_helper(
 
             for (size_t jdx = 0; jdx < array_size; ++jdx) {
                 size_t next_field = idx + 1;
+                size_t sub_consumed;
                 size_t sub_written;
-                int err = unpack_helper(
-                    &fields[next_field], n_fields - next_field, &sub_written,
+                int err = pack_helper(
+                    &fields[next_field], n_fields - next_field, &sub_consumed, &sub_written,
                     &input[consumed], n_input - consumed,
                     &buffer[wpos], n_buffer - wpos);
                 if (err != 0) {
                     return err;
                 }
-
+                consumed += sub_consumed;
                 wpos += sub_written;
             }
 
@@ -420,6 +425,7 @@ int pack_helper(
         }
     }
 
+    *out_consumed = consumed;
     *out_written = wpos;
     return 0;
 }
@@ -429,5 +435,6 @@ int pack_msg(
     const uint8_t *input, size_t n_input,
     uint8_t *buffer, size_t n_buffer)
 {
-    return pack_helper(format.fields, format.count, written, input, n_input, buffer, n_buffer);
+    size_t consumed;
+    return pack_helper(format.fields, format.count, &consumed, written, input, n_input, buffer, n_buffer);
 }

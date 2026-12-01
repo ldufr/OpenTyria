@@ -48,6 +48,15 @@ int MapType_FromInt(MapType *result, int value)
     }
 }
 
+// Whether the instances of `map_type` are explorable: the flag of
+// INSTANCE_LOAD_INFO and TRANSFER_GAME_SERVER_INFO.
+bool MapType_IsExplorable(MapType map_type)
+{
+    return map_type == MapType_MainExplorable ||
+           map_type == MapType_MissionExplorable ||
+           map_type == MapType_ArenaExplorable;
+}
+
 typedef enum DistrictRegion {
     DistrictRegion_International    = -2,
     DistrictRegion_America          = 0,

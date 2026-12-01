@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "2787",
+  "name_text": "Starter Holy Rod",
+  "definitions": [
+    {"item": {"file_id": 94904, "item_type": 22, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22001000", "value": 0, "model_id": 2787, "quantity": 1, "profession": 3, "name": [9762,60084,41282,6389], "name_text": "Starter Holy Rod", "modifiers": ["0x24B80500", "0x26980004", "0xA4880503"]},
+      "sources": [
+        {"kind": "chest", "map_id": 490, "gadget_model_id": "0x000018E2", "count": 1}
+      ]}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4582,
+  "name_text": "Kihm [Healer Henchman]",
+  "agent_names": ["Kihm [Healer Henchman]"],
+  "npc_update_properties": [4582,16267,0,1677721600,1,540,3,3,[33025, 17912, 53107, 48853, 30745]],
+  "model_files": [245111],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

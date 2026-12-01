@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4914,
+  "name_text": "Kormir",
+  "agent_names": ["Kormir"],
+  "npc_update_properties": [4914,243277,0,1677721600,0,524,9,20,[33025, 18087, 60298, 36987, 5020]],
+  "model_files": [244944],
+  "maps": [{"map_id": 556, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

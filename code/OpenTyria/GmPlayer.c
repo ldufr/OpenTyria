@@ -14,6 +14,7 @@ GmPlayer* GameSrv_CreatePlayer(
     player->conn_token = token;
     player->account_id = account_id;
     player->char_id = char_id;
+    player->morale = 100;
 
     return player;
 }
@@ -44,6 +45,16 @@ void GameSrv_RemovePlayer(GameSrv *srv, uint32_t player_id)
     if ((err = CtrlConn_SendPlayerLeft(&srv->ctrl_conn, player->account_id, player->char_id)) != 0) {
         log_error("Couldn't send 'PlayerLeft' on control channel");
     }
+
+    stbds_arrfree(player->visible_agents);
+    stbds_arrfree(player->sent_npcs);
+    stbds_arrfree(player->sent_gadgets);
+    stbds_arrfree(player->sent_items);
+    stbds_arrfree(player->quests);
+    stbds_arrfree(player->restarted_quests);
+    stbds_arrfree(player->objectives);
+    stbds_arrfree(player->story_runs);
+    stbds_arrfree(player->hint_queue);
 
     GmIdFree(&srv->players.base, player_id, sizeof(srv->players.buffer[0]));
 }
@@ -97,8 +108,10 @@ void GameSrv_SendPlayerFactions(GameSrv *srv, GameConnection *conn, GmPlayer *pl
     msg->total_earned_imperial = player->account.imperial_points_total;
     msg->unk_faction4 = 0;
     msg->unk_faction5 = 0;
-    msg->level = 0;
-    msg->morale = 0;
+    // The official servers send the level and the morale (100 without a
+    // death penalty). A morale of 0 shows a death penalty of -100%.
+    msg->level = player->character.level != 0 ? player->character.level : 1;
+    msg->morale = (uint32_t)player->morale;
     msg->current_balth = player->account.balthazar_points_amount;
     msg->total_earned_balth = player->account.balthazar_points_total;
     msg->current_skill_points = player->character.skill_points;
@@ -122,8 +135,8 @@ void GameSrv_SendAgentAttributePoints(GameSrv *srv, GameConnection *conn, GmPlay
     GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_AGENT_UPDATE_ATTRIBUTE_POINTS);
     GameSrv_UpdateAgentAttributePoints *msg = &buffer->update_agent_attribute_points;
     msg->agent_id = player->agent_id;
-    msg->unused_points = 50;
-    msg->used_points = 50;
+    msg->free_points = (uint8_t)GameSrv_PlayerFreeAttributePoints(player);
+    msg->max_points = (uint8_t)GmLevel_AttributePoints(GameSrv_PlayerLevel(player));
 
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 }
@@ -211,24 +224,24 @@ void GameSrv_SendUnlockedMaps(GameSrv *srv, GameConnection *conn, GmPlayer *play
     GameSrv_UnlockedMaps *msg = &buffer->unlocked_maps;
 
     STATIC_ASSERT(sizeof(ch->completed_missions_nm.bitmap) <= sizeof(msg->completed_missions_nm_buf));
-    msg->completed_missions_nm_len = ((uint32_t) bitmap_length(ch->completed_missions_nm) / BITS_PER_UINT32);
+    msg->completed_missions_nm_len = (uint32_t) bitmap_length(ch->completed_missions_nm);
     memcpy_u32(msg->completed_missions_nm_buf, ch->completed_missions_nm.bitmap, msg->completed_missions_nm_len);
 
     STATIC_ASSERT(sizeof(ch->completed_bonuses_nm.bitmap) <= sizeof(msg->completed_bonuses_nm_buf));
-    msg->completed_bonuses_nm_len = ((uint32_t) bitmap_length(ch->completed_bonuses_nm) / BITS_PER_UINT32);
-    memcpy_u32(msg->completed_bonuses_nm_buf, ch->completed_bonuses_nm.bitmap, sizeof(msg->completed_bonuses_nm_buf));
+    msg->completed_bonuses_nm_len = (uint32_t) bitmap_length(ch->completed_bonuses_nm);
+    memcpy_u32(msg->completed_bonuses_nm_buf, ch->completed_bonuses_nm.bitmap, msg->completed_bonuses_nm_len);
 
     STATIC_ASSERT(sizeof(ch->completed_missions_hm.bitmap) <= sizeof(msg->completed_missions_hm_buf));
-    msg->completed_missions_hm_len = ((uint32_t) bitmap_length(ch->completed_missions_hm) / BITS_PER_UINT32);
-    memcpy_u32(msg->completed_missions_hm_buf, ch->completed_missions_hm.bitmap, sizeof(msg->completed_missions_hm_buf));
+    msg->completed_missions_hm_len = (uint32_t) bitmap_length(ch->completed_missions_hm);
+    memcpy_u32(msg->completed_missions_hm_buf, ch->completed_missions_hm.bitmap, msg->completed_missions_hm_len);
 
     STATIC_ASSERT(sizeof(ch->completed_bonuses_hm.bitmap) <= sizeof(msg->completed_bonuses_hm_buf));
-    msg->completed_bonuses_hm_len = ((uint32_t) bitmap_length(ch->completed_bonuses_hm) / BITS_PER_UINT32);
-    memcpy_u32(msg->completed_bonuses_hm_buf, ch->completed_bonuses_hm.bitmap, sizeof(msg->completed_bonuses_hm_buf));
+    msg->completed_bonuses_hm_len = (uint32_t) bitmap_length(ch->completed_bonuses_hm);
+    memcpy_u32(msg->completed_bonuses_hm_buf, ch->completed_bonuses_hm.bitmap, msg->completed_bonuses_hm_len);
 
     STATIC_ASSERT(sizeof(ch->unlocked_maps.bitmap) <= sizeof(msg->unlocked_maps_buf));
-    msg->unlocked_maps_len = ((uint32_t) bitmap_length(ch->unlocked_maps) / BITS_PER_UINT32);
-    memcpy_u32(msg->unlocked_maps_buf, ch->unlocked_maps.bitmap, sizeof(msg->unlocked_maps_buf));
+    msg->unlocked_maps_len = (uint32_t) bitmap_length(ch->unlocked_maps);
+    memcpy_u32(msg->unlocked_maps_buf, ch->unlocked_maps.bitmap, msg->unlocked_maps_len);
 
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 }
@@ -259,12 +272,29 @@ void GameSrv_SendUpdateUnlockedSkills(GameSrv *srv, GameConnection *conn, GmPlay
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 }
 
+// The ids of the attributes with a rank then their base ranks then their
+// ranks. Nothing is sent without a rank like the official 490 load.
 void GameSrv_SendPlayerAttributes(GameSrv *srv, GameConnection *conn, GmPlayer *player)
 {
     GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_AGENT_UPDATE_ATTRIBUTES);
     GameSrv_UpdateAgentAttributes *msg = &buffer->update_agent_attributes;
     msg->agent_id = player->agent_id;
-    msg->data_len = Attribute_Count;
+    uint32_t ids[ARRAY_SIZE(msg->data_buf) / 3];
+    uint32_t count = 0;
+    for (uint32_t attribute = 0; attribute < ARRAY_SIZE(player->attributes) && count < ARRAY_SIZE(ids); ++attribute) {
+        if (player->attributes[attribute] != 0) {
+            ids[count++] = attribute;
+        }
+    }
+    if (count == 0) {
+        return;
+    }
+    for (uint32_t idx = 0; idx < count; ++idx) {
+        msg->data_buf[idx] = ids[idx];
+        msg->data_buf[count + idx] = player->attributes[ids[idx]];
+        msg->data_buf[2 * count + idx] = player->attributes[ids[idx]];
+    }
+    msg->data_len = 3 * count;
     GameConnection_SendMessage(conn, buffer, sizeof(*msg));
 }
 

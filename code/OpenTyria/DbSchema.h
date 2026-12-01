@@ -86,16 +86,16 @@ static const char *DbAccountColsName[] = {
     X(uint32_t, skill_points) \
     X(uint32_t, skill_points_total) \
     X(uint32_t, experience) \
-    X(uint16_t, gold) \
+    X(uint32_t, gold) \
     X(uint8_t, active_weapon_set) \
     X(uint8_t, primary_profession) \
     X(uint8_t, secondary_profession) \
-    X(Bitmap1024, unlocked_skills) \
-    X(Bitmap256, unlocked_maps) \
-    X(Bitmap256, completed_missions_nm) \
-    X(Bitmap256, completed_bonuses_nm) \
-    X(Bitmap256, completed_missions_hm) \
-    X(Bitmap256, completed_bonuses_hm) \
+    X(Bitmap4096, unlocked_skills) \
+    X(Bitmap1024, unlocked_maps) /* One bit per map id */ \
+    X(Bitmap1024, completed_missions_nm) \
+    X(Bitmap1024, completed_bonuses_nm) \
+    X(Bitmap1024, completed_missions_hm) \
+    X(Bitmap1024, completed_bonuses_hm) \
     X(uint32_t, unlocked_professions) \
     X(uint32_t, skill1) \
     X(uint32_t, skill2) \
@@ -115,6 +115,8 @@ static const char *DbAccountColsName[] = {
     X(uint16_t, colors_head) \
     X(uint16_t, colors_boots) \
     X(uint16_t, colors_gloves) \
+    X(uint32_t, mode_flags) /* CharModeFlags */ \
+    X(uint8_t, entered_game) \
 
 typedef struct DbCharacter {
     #define X(T, N) T N;
@@ -181,6 +183,11 @@ typedef array(DbBag) DbBagArray;
     X(uint32_t, model_id) \
     X(uint32_t, file_id) \
     X(uint32_t, flags) \
+    X(uint16_t, materials) \
+    X(uint32_t, value) \
+    X(uint8_t, unk1) \
+    X(static_array(uint16_t, 64), name) \
+    X(static_array(uint32_t, 64), modifiers) \
 
 typedef struct DbItem {
     #define X(T, N) T N;

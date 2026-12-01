@@ -19,6 +19,29 @@
 __pycache__
 .vs
 
+# Game data
 Gw.dat
+Gw.snapshot
+Gw.tmp
 
 user/
+
+build/
+
+# Old Diffie-Hellman keys file. The keys are now kept in the database. Never
+# commit one: it holds the server's private key.
+keys.txt
+
+# Kept by `OpenTyria seed` while it recreates the database
+*.db.old
+# Made while backing up or restoring the database. Backups hold the server's
+# private key.
+*.db.snapshot
+*.db.restore
+*.db.gz
+
+# Agent related files
+AGENT.md
+CLAUDE.md
+.claude/
+.copilot/

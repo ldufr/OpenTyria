@@ -114,6 +114,10 @@ typedef array(PathBuildStep) PathBuildStepArray;
 
 typedef struct GmPathContext {
     PathStaticData     static_data;
+    // Non-zero for the planes the path finding doesn't enter (the closed
+    // doors, see GmDoor). Indexed by plane id. It can be shorter than the
+    // planes.
+    array_uint8_t      blocked_planes;
     PathFindNodeArray  nodes;
     PathHeapArray      prioq;
     PathBuildStepArray steps;
@@ -125,4 +129,10 @@ typedef struct Waypoint {
 } Waypoint;
 typedef array(Waypoint) WaypointArray;
 
+PathTrapezoid* PathFindTrapezoid(GmPathContext *context, GmPos pos);
+PathTrapezoid* PathFindTrapezoidAnyPlane(GmPathContext *context, GmPos *pos);
+PathTrapezoid* PathFindWalkableTrapezoid(GmPathContext *context, GmPos *pos);
+PathTrapezoid* PathSnapToMesh(GmPathContext *context, GmPos *pos);
+bool PathIsPlaneBlocked(const GmPathContext *context, uint16_t plane);
+void PathSetPlaneBlocked(GmPathContext *context, uint16_t plane, bool blocked);
 bool PathFinding(GmPathContext *context, GmPos src_pos, GmPos dst_pos, WaypointArray *waypoints);

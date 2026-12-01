@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4526,
+  "name_text": "Koss",
+  "agent_names": ["Koss"],
+  "npc_update_properties": [4526,243282,0,1677721600,0,524,1,2,[33025, 2665, 46765, 52549, 25420]],
+  "model_files": [245053],
+  "maps": [{"map_id": 556, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

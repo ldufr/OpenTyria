@@ -164,7 +164,23 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="..\code\OpenTyria\GmMapsConfig.c">
+    <ClCompile Include="..\code\OpenTyria\GmMapPopulation.c">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\code\OpenTyria\GmMapManifest.c">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\code\OpenTyria\json.c">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">true</ExcludedFromBuild>
@@ -276,6 +292,22 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="..\code\OpenTyria\msgdump.c">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="..\code\OpenTyria\msgtrace.c">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="..\code\OpenTyria\network.c">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
@@ -293,6 +325,16 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\code\OpenTyria\sqlite3.c" />
+    <ClCompile Include="..\deps\miniz-3.0.2\miniz.c">
+      <PreprocessorDefinitions>MINIZ_NO_ARCHIVE_APIS;MINIZ_NO_ZLIB_COMPATIBLE_NAMES;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
+    <ClCompile Include="..\deps\sqlite-amalgamation-3460000\shell.c">
+      <PreprocessorDefinitions>SQLITE_SHELL_IS_UTF8=1;main=sqlite3_shell_main;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+    </ClCompile>
     <ClCompile Include="..\code\OpenTyria\stream.c">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">true</ExcludedFromBuild>
@@ -357,7 +399,12 @@
     <ClInclude Include="..\code\OpenTyria\GmItem.h" />
     <ClInclude Include="..\code\OpenTyria\GmMap.h" />
     <ClInclude Include="..\code\OpenTyria\GmMapDataImport.h" />
+    <ClInclude Include="..\code\OpenTyria\GmMapPopulation.h" />
+    <ClInclude Include="..\code\OpenTyria\GmMapManifest.h" />
+    <ClInclude Include="..\code\OpenTyria\GmMapManifests.h" />
+    <ClInclude Include="..\code\OpenTyria\json.h" />
     <ClInclude Include="..\code\OpenTyria\GmMaps.h" />
+    <ClInclude Include="..\code\OpenTyria\GmCinematics.h" />
     <ClInclude Include="..\code\OpenTyria\GmMapsConfig.h" />
     <ClInclude Include="..\code\OpenTyria\GmMath.h" />
     <ClInclude Include="..\code\OpenTyria\GmParty.h" />
@@ -374,6 +421,9 @@
     <ClInclude Include="..\code\OpenTyria\logs.h" />
     <ClInclude Include="..\code\OpenTyria\macros.h" />
     <ClInclude Include="..\code\OpenTyria\msgdefs.h" />
+    <ClInclude Include="..\code\OpenTyria\msgdump.h" />
+    <ClInclude Include="..\code\OpenTyria\msgnames.h" />
+    <ClInclude Include="..\code\OpenTyria\msgtrace.h" />
     <ClInclude Include="..\code\OpenTyria\msgpack.h" />
     <ClInclude Include="..\code\OpenTyria\network.h" />
     <ClInclude Include="..\code\OpenTyria\opcodes.h" />
@@ -385,6 +435,7 @@
     <ClInclude Include="..\code\OpenTyria\stb_sprintf.h" />
     <ClInclude Include="..\code\OpenTyria\stream.h" />
     <ClInclude Include="..\code\OpenTyria\sys.h" />
+    <ClInclude Include="..\code\OpenTyria\version.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="mbedtls.vcxproj">
@@ -393,6 +444,11 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\code\OpenTyria\msgdefs.info" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="..\code\OpenTyria\win32\OpenTyria.rc">
+      <AdditionalIncludeDirectories>..\code\OpenTyria\win32;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{83B40536-81CC-414E-A43F-CDD5A365E8A6}</ProjectGuid>
@@ -479,6 +535,9 @@
     <Link>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
@@ -491,6 +550,9 @@
     <Link>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
@@ -507,6 +569,9 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
@@ -523,6 +588,9 @@
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Tests|Win32'">
     <ClCompile>
@@ -533,6 +601,9 @@
     <Link>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Tests|x64'">
     <ClCompile>
@@ -543,6 +614,9 @@
     <Link>
       <AdditionalDependencies>Bcrypt.lib;ntdll.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
+    <Manifest>
+      <AdditionalManifestFiles>$(SolutionDir)..\code\OpenTyria\win32\OpenTyria.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
+    </Manifest>
   </ItemDefinitionGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

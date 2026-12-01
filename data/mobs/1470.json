@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1470,
+  "name_text": "Outfitter",
+  "agent_names": ["Sanura [Merchant]"],
+  "npc_update_properties": [1470,116227,0,1677721600,0,524,3,2,[3943, 39638, 36630, 30448]],
+  "model_files": [116698],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

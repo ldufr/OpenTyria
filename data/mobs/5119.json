@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "npc_id": 5119,
+  "name_text": "Corsair Mage",
+  "npc_update_properties": [5119,243684,0,1677721600,0,12,6,0,[33025, 18128, 60426, 37930, 1050]],
+  "model_files": [245362],
+  "maps": [{"map_id": 490, "agents": 5}, {"map_id": 544, "agents": 2}],
+  "teams": ["0x6D6F6E31"],
+  "spawned_during_play": 0,
+  "aggro_distances": [250, 581, 991, 1314, 1010, 944, 2181, 1320],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 22}, {"name": "GAME_SMSG_AGENT_PROJECTILE_LAUNCHED", "agent_field": 1, "prop": 0, "count": 13}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 21}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 13}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 16, "count": 7}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 17, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 20, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 20, "count": 1}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 9}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 42, "min": 1, "max": 1, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 66, "min": 3, "max": 3, "count": 1}],
+  "deaths": 8, "missing_drop_items": 0, "drops": [
+    {"count": 1, "reserved": 0, "item": {"file_id": 231106, "item_type": 35, "dye_tint": 4, "dye_colors": 0, "materials": 635, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1480, "quantity": 1, "name": [33025,17256,34863,33544,4661], "name_text": "Briarwood Scythe", "modifiers": ["0x24B80200", "0xA4880604"]}},
+    {"count": 2, "reserved": 0, "item": {"file_id": 231504, "item_type": 30, "dye_tint": 0, "dye_colors": 0, "materials": 446, "unk1": 1, "flags": "0x20080641", "value": 10, "model_id": 1577, "quantity": 1, "name": [33025,17380,36206,33765,19463], "name_text": "Copper Shilling"}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 175827, "item_type": 26, "dye_tint": 0, "dye_colors": 0, "materials": 483, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 613, "quantity": 1, "profession": 6, "name": [10437], "name_text": "Water Staff", "modifiers": ["0x23A80A01", "0x24B80300", "0x26980001", "0x62C80300", "0xA4880604"]}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 2, "model_id": 2511, "quantity": 2, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"}},
+    {"count": 2, "reserved": 0, "item": {"file_id": 108204, "item_type": 0, "dye_tint": 0, "dye_colors": 0, "materials": 34, "unk1": 1, "flags": "0x20000642", "value": 1, "model_id": 1260, "quantity": 1, "name": [33025,17121,53565,47803,5105], "name_text": "Corsair Raiment", "modifiers": ["0xA3C80A00"]}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 24892, "item_type": 0, "dye_tint": 3, "dye_colors": 7, "materials": 32, "unk1": 1, "flags": "0x20000642", "value": 3, "model_id": 1203, "quantity": 1, "name": [33025,17120,49753,34267,21229], "name_text": "Corsair Pauldron", "modifiers": ["0xA3C80C00"]}}
+  ]
+}

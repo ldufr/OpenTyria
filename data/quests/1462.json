@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 1462, "name_text": "Getting Started in Guild Wars", "giver_text": "Town Crier",
+      "objectives_text": "{sc}Meet up with your profession trainer outside the city gate. Complete their test.{s}Meet up with Devona and complete her task.",
+      "description_text": "Welcome to Guild Wars! This tutorial quest is designed to guide you as you learn the basics of the game.\n\nSelect this quest by clicking it in your Quest Log. Then use the marker on your mini map to locate Devona.\n\nReward:\n500 Experience\n100 Gold",
+      "general_info": [1462,32,[15716],[33026, 15892, 58678, 47040, 22381],[13172, 42252, 54956, 8813],148],
+      "name": [1462,[10997, 50642, 61219, 3064, 266, 33026, 15895, 41092, 44978, 22364, 1, 2, 10998, 49591, 53037, 4897, 266, 33026, 15897, 62887, 64335, 5873, 1]],
+      "description": [1462,[33026, 15893, 60242, 61996, 24848, 2, 258, 2, 258, 2, 33026, 15898, 47525, 63097, 13248, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 756, 2, 10988, 56007, 33198, 13442, 257, 356],[10997, 50642, 61219, 3064, 266, 33026, 15895, 41092, 44978, 22364, 1, 2, 10998, 49591, 53037, 4897, 266, 33026, 15897, 62887, 64335, 5873, 1]],
+      "markers": [[1462,["inf","inf"],0,898], [1462,[7311,5438],0,164]], "removed": 0,
+      "givers": [],
+      "completions": []}
+}

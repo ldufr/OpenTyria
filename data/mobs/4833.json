@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4833,
+  "name_text": "Sunspear Monk Trainee",
+  "agent_names": ["Hawan"],
+  "npc_update_properties": [4833,116227,0,1677721600,0,524,3,10,[33025, 18049, 51123, 49864, 18019]],
+  "model_files": [270591],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 8}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

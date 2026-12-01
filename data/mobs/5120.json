@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "npc_id": 5120,
+  "name_text": "Corsair Healer",
+  "npc_update_properties": [5120,243730,0,1677721600,0,12,3,1,[33025, 18131, 51321, 48386, 32714]],
+  "model_files": [245363],
+  "maps": [{"map_id": 490, "agents": 2}, {"map_id": 544, "agents": 1}],
+  "teams": ["0x6D6F6E31"],
+  "spawned_during_play": 0,
+  "aggro_distances": [1350],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 20, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 20, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 7}, {"name": "GAME_SMSG_AGENT_PROJECTILE_LAUNCHED", "agent_field": 1, "prop": 0, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 12}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 16, "count": 8}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 17, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 50, "count": 1}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 66, "min": 3, "max": 3, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 42, "min": 70, "max": 70, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 1}],
+  "deaths": 1, "missing_drop_items": 0, "drops": []
+}

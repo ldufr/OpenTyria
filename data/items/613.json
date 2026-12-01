@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "613",
+  "name_text": "Water Staff",
+  "definitions": [
+    {"item": {"file_id": 175827, "item_type": 26, "dye_tint": 0, "dye_colors": 0, "materials": 483, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 613, "quantity": 1, "profession": 6, "name": [10437], "name_text": "Water Staff", "modifiers": ["0x23A80A01", "0x24B80300", "0x26980001", "0x62C80300", "0xA4880604"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 1}
+      ]}
+  ]
+}

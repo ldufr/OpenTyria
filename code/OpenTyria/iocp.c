@@ -11,6 +11,10 @@ void IoSource_setup(IoSource *source, uintptr_t socket)
 
 void IoSource_free(IoSource *source)
 {
+    // A source taken by IoSource_take or reset has nothing left to close.
+    if (source->state == NULL) {
+        return;
+    }
     sys_closesocket(source->socket);
     IoSourceState_release(source->state);
 }

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1480,
+  "name_text": "Ascalonian Guard",
+  "agent_names": ["Town Crier", "Ascalon Guard", "Armin Saberlin"],
+  "npc_update_properties": [1480,141285,0,1677721600,0,524,1,2,[3933, 50198, 44838, 5755]],
+  "model_files": [116727],
+  "maps": [{"map_id": 148, "agents": 8}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 3}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 805556612, "max": 809229482, "count": 2}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

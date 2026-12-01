@@ -542,6 +542,7 @@ void GmMapContext_Free(GmMapContext *context)
     array_free(&context->path.nodes);
     array_free(&context->path.prioq);
     array_free(&context->path.steps);
+    array_free(&context->path.blocked_planes);
 }
 
 int GmImportMap(GmMapContext *context, slice_uint8_t content)

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1459,
+  "name_text": "Sir Tydus",
+  "agent_names": ["Sir Tydus"],
+  "npc_update_properties": [1459,116227,0,1677721600,0,524,1,2,[3915, 35665, 58079, 18830]],
+  "model_files": [129945],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 4, "max": 4, "count": 2}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

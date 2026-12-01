@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "15591",
+  "name_text": "Starter Scythe",
+  "definitions": [
+    {"item": {"file_id": 205952, "item_type": 35, "dye_tint": 4, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22201400", "value": 0, "model_id": 15591, "quantity": 1, "profession": 10, "name": [32082], "name_text": "Starter Scythe", "modifiers": ["0x24B80200", "0xA4880604"]},
+      "sources": [
+        {"kind": "chest", "map_id": 490, "gadget_model_id": "0x000018E2", "count": 1}
+      ]}
+  ]
+}

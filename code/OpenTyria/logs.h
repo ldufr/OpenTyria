@@ -11,6 +11,9 @@ enum
     LOG_LEVEL_COUNT,
 };
 
+typedef void (*log_sink_t)(unsigned level, const char *line, void *param);
+void log_set_sink(log_sink_t sink, void *param);
+
 void log_msg(unsigned int level, const char *format, ...);
 void log_vmsg(unsigned int level, const char *format, va_list ap);
 

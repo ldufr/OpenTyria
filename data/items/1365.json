@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1365",
+  "name_text": "Caged Shortbow",
+  "definitions": [
+    {"item": {"file_id": 230724, "item_type": 5, "dye_tint": 2, "dye_colors": 0, "materials": 454, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1365, "quantity": 1, "name": [33025,17148,62177,42876,2789], "name_text": "Caged Shortbow", "modifiers": ["0x24B80100", "0x26180000", "0x2698008F", "0xA4880604"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 1}
+      ]}
+  ]
+}

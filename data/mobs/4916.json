@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4916,
+  "name_text": "Kormir",
+  "agent_names": ["Kormir"],
+  "npc_update_properties": [4916,243277,0,1677721600,0,524,9,20,[33025, 18089, 59806, 36616, 8252]],
+  "model_files": [244944],
+  "maps": [{"map_id": 490, "agents": 1}, {"map_id": 544, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 3}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 55, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 55, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 16, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 1}, {"name": "GAME_SMSG_AGENT_PROJECTILE_LAUNCHED", "agent_field": 1, "prop": 0, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 17, "count": 1}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 44, "min": 0.00811359007, "max": 0.00833333377, "count": 18}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 3, "max": 5, "count": 62}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 39}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": -1.62701276e+09, "max": 924623173, "count": 131}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 60, "min": 1564, "max": 1564, "count": 7}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 58, "min": 0, "max": 0, "count": 7}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 21, "min": 1331, "max": 1452, "count": 15}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 48, "min": 1596, "max": 1596, "count": 4}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 55, "min": 0.0291666668, "max": 0.0291666668, "count": 22}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

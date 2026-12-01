@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1487,
+  "name_text": "Academy Monk",
+  "agent_names": ["Gift-Giver Pinn"],
+  "npc_update_properties": [1487,141286,0,1677721600,0,524,3,5,[3945, 37172, 44365, 9321]],
+  "model_files": [116741],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

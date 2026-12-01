@@ -1,6 +1,6 @@
 #pragma once
 
-#define FILE_ARCHIVE_MAGIC ((uint32_t)'\x1ANA3')
+#define FILE_ARCHIVE_MAGIC UINT32_C(0x1A4E4133) // '3', 'A', 'N', 0x1A on disk (little-endian)
 #define FILE_ARCHIVE_TYPE_SHIFT  24
 #define FILE_ARCHIVE_STAGE_SHIFT 28
 
@@ -70,3 +70,19 @@ int  FaOpen(FileArchive *archive, const char *path);
 void FaClose(FileArchive *archive);
 int  FaGetEntry(FileArchive *archive, uint32_t file_hash, MFTEntry *result);
 int  FaGetFile(FileArchive *archive, uint32_t file_hash, array_uint8_t *result);
+bool FaHasFile(FileArchive *archive, uint32_t file_hash);
+
+#define FA_SET_MAX_ARCHIVES 4
+
+// An ordered list of archives that is read as one: a lookup returns the file
+// from the first archive that contains it. The Steam client keeps most data in
+// `Gw.snapshot` and writes newer and updated files to `Gw.dat`, so `Gw.dat`
+// is opened first to override the snapshot.
+typedef struct FileArchiveSet {
+    FileArchive archives[FA_SET_MAX_ARCHIVES];
+    size_t      count;
+} FileArchiveSet;
+
+int  FaSetOpen(FileArchiveSet *set, const char **paths, size_t count);
+void FaSetClose(FileArchiveSet *set);
+int  FaSetGetFile(FileArchiveSet *set, uint32_t file_hash, array_uint8_t *result);

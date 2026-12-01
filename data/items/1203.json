@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1203",
+  "name_text": "Corsair Pauldron",
+  "definitions": [
+    {"item": {"file_id": 24892, "item_type": 0, "dye_tint": 3, "dye_colors": 7, "materials": 32, "unk1": 1, "flags": "0x20000642", "value": 3, "model_id": 1203, "quantity": 1, "name": [33025,17120,49753,34267,21229], "name_text": "Corsair Pauldron", "modifiers": ["0xA3C80C00"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 1}
+      ]}
+  ]
+}

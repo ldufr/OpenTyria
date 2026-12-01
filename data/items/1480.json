@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1480",
+  "name_text": "Briarwood Scythe",
+  "definitions": [
+    {"item": {"file_id": 231106, "item_type": 35, "dye_tint": 4, "dye_colors": 0, "materials": 635, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1480, "quantity": 1, "name": [33025,17256,34863,33544,4661], "name_text": "Briarwood Scythe", "modifiers": ["0x24B80200", "0xA4880604"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 1}
+      ]}
+  ]
+}

@@ -72,6 +72,10 @@
 #define GAME_CMSG_TARGET_CALL                           (GAME_CMSG_MASK | 0x0023) // 35
 #define GAME_CMSG_PING_WEAPON_SET                       (GAME_CMSG_MASK | 0x0025) // 37
 #define GAME_CMSG_ATTACK_AGENT                          (GAME_CMSG_MASK | 0x0026) // 38
+// [skill, 0, target, call target] like USE_SKILL for an attack skill. The
+// official servers answered [1490, 0, player, 0] (Pious Assault on the
+// player itself) with "Invalid attack target." and SKILL_INTERUPTED.
+#define GAME_CMSG_USE_ATTACK_SKILL                      (GAME_CMSG_MASK | 0x0027) // 39
 #define GAME_CMSG_CANCEL_MOVEMENT                       (GAME_CMSG_MASK | 0x0028) // 40
 #define GAME_CMSG_DROP_BUFF                             (GAME_CMSG_MASK | 0x0029) // 41
 #define GAME_CMSG_DRAW_MAP                              (GAME_CMSG_MASK | 0x002B) // 43
@@ -82,6 +86,7 @@
 #define GAME_CMSG_DEPOSIT_FACTION                       (GAME_CMSG_MASK | 0x0035) // 53
 #define GAME_CMSG_INTERACT_LIVING                       (GAME_CMSG_MASK | 0x0039) // 57
 #define GAME_CMSG_SEND_DIALOG                           (GAME_CMSG_MASK | 0x003B) // 59
+#define GAME_CMSG_MOVE_IN_DIRECTION                     (GAME_CMSG_MASK | 0x003D) // 61
 #define GAME_CMSG_MOVE_TO_COORD                         (GAME_CMSG_MASK | 0x003E) // 62
 #define GAME_CMSG_INTERACT_ITEM                         (GAME_CMSG_MASK | 0x003F) // 63
 #define GAME_CMSG_ROTATE_PLAYER                         (GAME_CMSG_MASK | 0x0040) // 64
@@ -183,7 +188,10 @@
 #define GAME_SMSG_MESSAGE_OF_THE_DAY                    (GAME_SMSG_MASK | 0x0033) // 51
 #define GAME_SMSG_AGENT_PINGED                          (GAME_SMSG_MASK | 0x0034) // 52
 #define GAME_SMSG_AGENT_UPDATE_ATTRIBUTE_POINTS         (GAME_SMSG_MASK | 0x0037) // 55
+#define GAME_SMSG_AGENT_UPDATE_FREE_ATTRIBUTE_POINTS    (GAME_SMSG_MASK | 0x0038) // 56
+#define GAME_SMSG_AGENT_UPDATE_MAX_ATTRIBUTE_POINTS     (GAME_SMSG_MASK | 0x0039) // 57
 #define GAME_SMSG_AGENT_UPDATE_ATTRIBUTES               (GAME_SMSG_MASK | 0x003A) // 58
+#define GAME_SMSG_AGENT_UPDATE_ATTRIBUTE                (GAME_SMSG_MASK | 0x003B) // 59
 #define GAME_SMSG_AGENT_ALLY_DESTROY                    (GAME_SMSG_MASK | 0x003E) // 62
 #define GAME_SMSG_EFFECT_UPKEEP_ADDED                   (GAME_SMSG_MASK | 0x003F) // 63
 #define GAME_SMSG_EFFECT_UPKEEP_REMOVED                 (GAME_SMSG_MASK | 0x0040) // 64
@@ -263,8 +271,10 @@
 #define GAME_SMSG_SKILL_WINDOW_DATA                     (GAME_SMSG_MASK | 0x00E0) // 224
 #define GAME_SMSG_SKILL_WINDOW_END                      (GAME_SMSG_MASK | 0x00E1) // 225
 #define GAME_SMSG_SKILL_INTERUPTED                      (GAME_SMSG_MASK | 0x00E2) // 226
+// 227 was also named SKILL_ACTIVATED. 226 to 231 all hold (agent, skill,
+// instance) but 229 so the formats can't tell them apart. Check the names
+// against a trace with combat before relying on them.
 #define GAME_SMSG_SKILL_CANCEL                          (GAME_SMSG_MASK | 0x00E3) // 227
-#define GAME_SMSG_SKILL_ACTIVATED                       (GAME_SMSG_MASK | 0x00E3) // 227
 #define GAME_SMSG_SKILL_ACTIVATE                        (GAME_SMSG_MASK | 0x00E4) // 228
 #define GAME_SMSG_SKILL_RECHARGE                        (GAME_SMSG_MASK | 0x00E5) // 229
 #define GAME_SMSG_SKILL_RECHARGED                       (GAME_SMSG_MASK | 0x00E6) // 230
@@ -292,11 +302,18 @@
 #define GAME_SMSG_CINEMATIC_DATA_END                    (GAME_SMSG_MASK | 0x0103) // 259
 #define GAME_SMSG_CINEMATIC_DATA                        (GAME_SMSG_MASK | 0x0104) // 260
 #define GAME_SMSG_CINEMATIC_END                         (GAME_SMSG_MASK | 0x0105) // 261
+// A gadget model before the first gadget that uses it: with its name (263) or
+// without (264). See GmGadgetTemplate in GmMapPopulation.h.
+#define GAME_SMSG_GADGET_INFO                           (GAME_SMSG_MASK | 0x0107) // 263
+#define GAME_SMSG_GADGET_MODEL                          (GAME_SMSG_MASK | 0x0108) // 264
 #define GAME_SMSG_SIGNPOST_BUTTON                       (GAME_SMSG_MASK | 0x010A) // 266
 #define GAME_SMSG_SIGNPOST_BODY                         (GAME_SMSG_MASK | 0x010B) // 267
 #define GAME_SMSG_SIGNPOST_SENDER                       (GAME_SMSG_MASK | 0x010C) // 268
 #define GAME_SMSG_MANIPULATE_MAP_OBJECT                 (GAME_SMSG_MASK | 0x010E) // 270
 #define GAME_SMSG_MANIPULATE_MAP_OBJECT2                (GAME_SMSG_MASK | 0x0111) // 273
+// Sent after some gadgets are created: (agent, value). What the value means
+// isn't known.
+#define GAME_SMSG_GADGET_UNK_277                        (GAME_SMSG_MASK | 0x0115) // 277
 #define GAME_SMSG_GUILD_PLAYER_ROLE                     (GAME_SMSG_MASK | 0x0118) // 280
 #define GAME_SMSG_TOWN_ALLIANCE_OBJECT                  (GAME_SMSG_MASK | 0x011A) // 282
 #define GAME_SMSG_GUILD_ALLIANCE_INFO                   (GAME_SMSG_MASK | 0x0120) // 288
@@ -334,6 +351,10 @@
 #define GAME_SMSG_ITEM_SALVAGE_SESSION_DONE             (GAME_SMSG_MASK | 0x0165) // 357
 #define GAME_SMSG_ITEM_SALVAGE_SESSION_SUCCESS          (GAME_SMSG_MASK | 0x0166) // 358
 #define GAME_SMSG_ITEM_SALVAGE_SESSION_ITEM_KEPT        (GAME_SMSG_MASK | 0x0167) // 359
+// (item agent, source agent) right before the WORLD_CREATE_AGENT of an item
+// that dropped from an NPC that died or came out of a chest. Not sent for
+// every drop.
+#define GAME_SMSG_ITEM_DROP_SOURCE                      (GAME_SMSG_MASK | 0x0168) // 360
 #define GAME_SMSG_INSTANCE_SHOW_WIN                     (GAME_SMSG_MASK | 0x017B) // 379
 #define GAME_SMSG_INSTANCE_LOAD_HEAD                    (GAME_SMSG_MASK | 0x017C) // 380
 #define GAME_SMSG_INSTANCE_LOAD_PLAYER_NAME             (GAME_SMSG_MASK | 0x017D) // 381

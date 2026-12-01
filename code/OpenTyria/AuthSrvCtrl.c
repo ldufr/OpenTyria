@@ -22,6 +22,12 @@ int AuthSrvCtrl_FindCompatibleGameSrv(AuthSrv *srv, GmDistrict district, size_t 
     size_t n_games = stbds_hmlen(srv->games);
     for (size_t idx = 0; idx < n_games; ++idx) {
         GameSrvMetadata *metadata = &srv->games[idx];
+        // Every entry into an explorable area gets its own instance like a
+        // party on the official servers. A shared one kept what the players
+        // before had done (an opened chest, killed mobs, the story).
+        if (MapType_IsExplorable(metadata->district.map_type)) {
+            continue;
+        }
         if (GmDistrict_IsCompatible(metadata->district, district)) {
             *result = idx;
             return ERR_OK;
@@ -81,7 +87,7 @@ int AuthSrvCtrl_HandleServerReady(AuthSrv *srv, CtrlConnection *conn, CtrlMsg_Se
             srv,
             transfer,
             conn->server_id,
-            metadata->district.map_id);
+            metadata->district);
     }
 
     array_free(&metadata->pending_transfers);

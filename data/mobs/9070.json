@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 9070,
+  "name_text": "Lieutenant Langmar",
+  "agent_names": ["Lieutenant Langmar"],
+  "npc_update_properties": [9070,16271,0,1677721600,0,524,1,20,[33026, 28771, 45454, 47359, 5754]],
+  "model_files": [369100],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 805556612, "max": 809229482, "count": 3}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

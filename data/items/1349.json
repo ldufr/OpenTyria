@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1349",
+  "name_text": "Hooked Axe",
+  "definitions": [
+    {"item": {"file_id": 230676, "item_type": 2, "dye_tint": 2, "dye_colors": 0, "materials": 452, "unk1": 1, "flags": "0x2E800440", "value": 1, "model_id": 1349, "quantity": 1, "name": [33025,17138,40861,40747,24934], "name_text": "Hooked Axe", "modifiers": ["0x24B80200", "0xA4880503"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 1}
+      ]}
+  ]
+}

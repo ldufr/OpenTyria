@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1495,
+  "name_text": "Ascalonian Townsfolk",
+  "agent_names": ["Namar"],
+  "npc_update_properties": [1495,279140,0,1677721600,0,524,1,1,[3949, 49994, 51593, 27559]],
+  "model_files": [279142],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

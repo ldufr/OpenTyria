@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 39, "name_text": "Little Thom's Big Cloak", "giver_text": "Alison the Tanner",
+      "description_text": "Little Thom has ordered a bearskin cloak, but I don't have a good bear pelt from which to make it. If you can find me a pelt, Little Thom will make it worth your while. Southwest of Ashford is a place called Wizard's Folly, and I understand bear hunting is good down there. What do you say?\n\nReward:\n250 Experience\n50 Gold\nBattle Axe\nSlashing Dmg: 5-10\nCane\nChaos Dmg: 3-5",
+      "general_info": [39,0,[15716],[5484, 57231, 46705, 20180],[13303, 45174, 42195, 17094],146],
+      "description": [39,[5487, 36635, 45002, 17666, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 506, 2, 10988, 56007, 33198, 13442, 257, 306, 2, 10991, 63120, 53358, 19539, 266, 8600, 51136, 62862, 4046, 1, 267, 2697, 266, 2638, 1, 267, 2272, 1, 257, 261, 258, 266, 1, 2, 10991, 63120, 53358, 19539, 266, 9765, 59590, 44316, 29931, 1, 267, 2697, 266, 2638, 1, 267, 2277, 1, 257, 259, 258, 261, 1],[10998, 49591, 53037, 4897, 266, 5492, 37909, 44980, 4146, 1]],
+      "markers": [[39,[7311,5438],0,161]], "removed": 0,
+      "givers": [],
+      "completions": []}
+}

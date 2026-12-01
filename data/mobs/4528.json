@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4528,
+  "name_text": "Koss",
+  "agent_names": ["Koss"],
+  "npc_update_properties": [4528,243282,0,1677721600,0,524,1,2,[33025, 18908, 52604, 62742, 17836]],
+  "model_files": [245053],
+  "maps": [{"map_id": 490, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 50, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 17, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 4}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 1}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 44, "min": 0.0333333351, "max": 0.0333333351, "count": 14}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 807947025, "max": 909459641, "count": 15}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 45, "min": 0, "max": 0, "count": 11}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 46, "min": 0, "max": 0, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 1, "min": 0, "max": 0, "count": 3}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 55, "min": 0.116666667, "max": 0.116666667, "count": 9}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 80, "name_text": "Message from a Friend", "giver_text": "Town Crier",
+      "general_info": [80,0,[15716],[5891, 43118, 40603, 19586],[13172, 42252, 54956, 8813],148],
+      "markers": [], "removed": 0,
+      "givers": [],
+      "completions": []}
+}
