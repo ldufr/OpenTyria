@@ -56,6 +56,17 @@ typedef struct GameSrv {
     // The map's manifest (see GmMapManifest.h) and its config.
     struct GmMapManifest    *map_manifest;
     GmMapConfig             *map_static_config;
+    // The manifests of the other maps whose quests a player has (an stb_ds
+    // array, see GameSrv_GetQuestDef).
+    struct GmMapManifest   **quest_manifests;
+    // The map objects (doors) a quest stage opened in this instance (an stb_ds
+    // array, see GmStory.h).
+    uint16_t                *open_map_objects;
+    // The map objects of the resurrection shrines a player came near (see
+    // GmCombat_UpdateShrines). An stb_ds array.
+    uint16_t                *active_shrines;
+    // The id of the last effect of a skill (EFFECT_APPLIED, see GmSkills.c).
+    uint32_t                 last_effect_id;
     Iocp                     iocp;
     Database                 database;
     FileArchiveSet           archives;
@@ -75,6 +86,8 @@ typedef struct GameSrv {
     int16_t                  next_bag_id;
     GmItemArray              items;
     GmAgentArray             agents;
+    // The number of agents of the population created (see GmMapPopulation.c).
+    size_t                   n_populated;
     GmPartyArray             parties;
     mbedtls_chacha20_context random;
     GameSrvMsg               srv_msg;

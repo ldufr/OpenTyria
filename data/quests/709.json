@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 709, "name_text": "Quiz the Recruits", "giver_text": "First Spear Jahdugar",
+      "objectives_text": "{sc}Speak to the first Sunspear Recruit.{s}Speak to the second Sunspear Recruit.",
+      "description_text": "Ahai, {player_name}. The corsairs are swiftly overtaking the village. Before we head off to get our blades bloodied I need to make certain that these recruits know how to function as a team. Go speak to them. Rile them up and make sure they are going to inflict unspeakable pain upon the enemy. Make sure they know their stuff!\n\nReward:\n250 Experience",
+      "quest_add": [709,[4776,-6023],0,544,32,[24965],[33025, 12486, 56201, 59638, 12931],[33025, 15630, 47229, 52019, 22594],544],
+      "name": [709,[10997, 50642, 61219, 3064, 266, 33025, 12487, 52305, 63101, 6318, 1, 2, 10998, 49591, 53037, 4897, 266, 33025, 12488, 59356, 62621, 12251, 1]],
+      "description": [709,[33025, 12490, 58832, 61799, 25343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 506],[10998, 49591, 53037, 4897, 266, 33025, 12487, 52305, 63101, 6318, 1]],
+      "markers": [[709,[5077,-7017],0,544], [709,[3457,-6284],0,544]], "removed": 2,
+      "givers": [
+        {"map_id": 544, "npc_id": 4751, "model_id": "0x2000128F", "position": [3482,-5167,0], "dialog_id": "0x0082C501", "seen": 2}
+      ],
+      "completions": [
+        {"map_id": 544, "npc_id": 4751, "model_id": "0x2000128F", "position": [3482,-5167,0], "dialog_id": "0x0082C507", "seen": 2,
+          "reward": [
+            {"seen": 2, "quests_before": [{"quest_id": 709, "flags": "0x20"}], "messages": [
+                {"t": 66, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [709]},
+                {"t": 68, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1992, 55226, 42363, 9363, 266, 33025, 12486, 56201, 59638, 12931, 1]]},
+                {"t": 69, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [3,10]},
+                {"t": 72, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [10,0]},
+                {"t": 74, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [0,250]},
+                {"t": 75, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1995, 41500, 34993, 27330, 257, 506]]},
+                {"t": 76, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [3,10]},
+                {"t": 77, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [709]},
+                {"t": 81, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,13,2]},
+                {"t": 82, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,13,2]},
+                {"t": 83, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,17,5]},
+                {"t": 84, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,17,5]},
+                {"t": 85, "name": "GAME_SMSG_DIALOG_BODY", "header": 128, "fields": [[33025, 15631, 64326, 61216, 4511]]},
+                {"t": 86, "name": "GAME_SMSG_DIALOG_SENDER", "header": 129, "fields": [13]},
+                {"t": 87, "name": "GAME_SMSG_DIALOG_BUTTON", "header": 126, "fields": [24,[33025, 15633, 42942, 33328, 12714],129,4294967295]},
+                {"t": 88, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,13,2]}
+              ]}
+          ]}
+      ]}
+}

@@ -117,6 +117,9 @@ typedef struct GlobalAccountRegistry {
     uint32_t  current_server_id;
     uint32_t  current_player_id;
     uintptr_t auth_conn_token;
+    // The current server comes from a transfer between game servers and not
+    // from REQUEST_GAME_INSTANCE.
+    bool      transferred;
 } GlobalAccountRegistry;
 
 typedef enum AuthTransferType {
@@ -183,4 +186,4 @@ void AuthSrv_Free(AuthSrv *srv);
 int  AuthSrv_Bind(AuthSrv *srv, const char *addr, size_t addr_len);
 void AuthSrv_Update(AuthSrv *srv);
 
-void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, uint16_t map_id);
+void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, GmDistrict district);

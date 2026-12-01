@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 9314,
+  "name_text": "The Purveyor [Bonus Merchant]",
+  "agent_names": ["The Purveyor [Bonus Merchant]"],
+  "npc_update_properties": [9314,74213,0,1677721600,0,512,1,20,[33026, 15996, 54097, 64259, 8299]],
+  "model_files": null,
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

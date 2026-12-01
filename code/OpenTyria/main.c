@@ -69,6 +69,15 @@ static void Main_PrintUsage(FILE *out)
 #if !defined(OPENTYRIA_NO_SQLITE_SHELL)
         "  sqlite3 [ARGS...]                The sqlite3 command-line shell.\n"
 #endif
+        "  path MAP_ID X Y PLANE X Y PLANE [--data DIR] [--walk] [--planes] [--line] [--block PLANE]...\n"
+        "                                   Print the waypoints the server finds on the\n"
+        "                                   map between two points (DIR: the Guild Wars\n"
+        "                                   folder, default: the launcher's). --walk\n"
+        "                                   prints where an NPC walking there is after\n"
+        "                                   each world tick (20 to 510 ms apart).\n"
+        "  skill ID... [--data DIR]         Print the stats the server reads for the\n"
+        "                                   skills from Gw.exe in DIR (the Guild Wars\n"
+        "                                   folder, default: the launcher's).\n"
         "  help                             Show this message.\n"
         "\n"
         "Code generators (run from the repository root):\n"
@@ -132,6 +141,199 @@ static int Main_Server(int argc, char **argv)
     int ret = Main_RunServer(data_dir, address);
     DbLogs_Shutdown();
     log_set_sink(NULL, NULL);
+    return ret;
+}
+
+// `path`: the path finding of the server on a real map, to check how the NPCs
+// and the players walk without the client.
+static int Main_Path(int argc, char **argv)
+{
+    const char *data_dir = NULL;
+    bool walk = false;
+    bool list_planes = false;
+    bool line = false;
+    uint16_t blocked[32];
+    int n_blocked = 0;
+    const char *numbers[7];
+    int n_numbers = 0;
+    for (int idx = 1; idx < argc; ++idx) {
+        const char *val;
+        if ((val = Main_OptionValue(argc, argv, &idx, "--data")) != NULL) {
+            data_dir = val;
+        } else if (strcmp(argv[idx], "--walk") == 0) {
+            walk = true;
+        } else if (strcmp(argv[idx], "--planes") == 0) {
+            list_planes = true;
+        } else if (strcmp(argv[idx], "--line") == 0) {
+            line = true;
+        } else if ((val = Main_OptionValue(argc, argv, &idx, "--block")) != NULL) {
+            if (n_blocked < (int)ARRAY_SIZE(blocked)) {
+                blocked[n_blocked++] = (uint16_t)atoi(val);
+            }
+        } else if (n_numbers < 7) {
+            numbers[n_numbers++] = argv[idx];
+        } else {
+            return Main_UnknownArgument(argv[idx]);
+        }
+    }
+    if (n_numbers != 7) {
+        fprintf(stderr, "Usage: OpenTyria path MAP_ID X Y PLANE X Y PLANE [--data DIR] [--walk] [--planes] [--line] [--block PLANE]...\n");
+        return 2;
+    }
+    if (data_dir == NULL) {
+        Launcher_LoadSettings();
+        data_dir = g_Launcher.data_dir[0] ? g_Launcher.data_dir : ".";
+    }
+
+    GmMapManifest *manifest;
+    if (GmMapManifest_Load((uint32_t)strtoul(numbers[0], NULL, 10), &manifest) != 0) {
+        fprintf(stderr, "No manifest for map %s\n", numbers[0]);
+        return 1;
+    }
+    char dat_path[1100], snapshot_path[1100];
+    stbsp_snprintf(dat_path, sizeof(dat_path), "%s/Gw.dat", data_dir);
+    stbsp_snprintf(snapshot_path, sizeof(snapshot_path), "%s/Gw.snapshot", data_dir);
+    const char *archive_paths[] = { dat_path, snapshot_path };
+    FileArchiveSet archives = {0};
+    array_uint8_t content = {0};
+    static GmMapContext context;
+    int ret = 1;
+    if (FaSetOpen(&archives, archive_paths, ARRAY_SIZE(archive_paths)) != 0) {
+        fprintf(stderr, "Can't open the archives in '%s'\n", data_dir);
+    } else if (FaSetGetFile(&archives, manifest->config.map_file_id, &content) != 0 ||
+        GmImportMap(&context, (slice_uint8_t) { .ptr = content.ptr, .len = content.len }) != 0)
+    {
+        fprintf(stderr, "Can't read the map file %u\n", (unsigned)manifest->config.map_file_id);
+    } else {
+        if (list_planes) {
+            ArrayPathPlane *planes = &context.path.static_data.planes;
+            for (size_t idx = 0; idx < planes->len; ++idx) {
+                PathPlane *plane = &planes->ptr[idx];
+                float x0 = INFINITY, y0 = INFINITY, x1 = -INFINITY, y1 = -INFINITY;
+                for (size_t t = 0; t < plane->trapezoids.len; ++t) {
+                    PathTrapezoid *trap = &plane->trapezoids.ptr[t];
+                    x0 = fminf(x0, fminf(trap->xtl, trap->xbl));
+                    x1 = fmaxf(x1, fmaxf(trap->xtr, trap->xbr));
+                    y0 = fminf(y0, trap->yb);
+                    y1 = fmaxf(y1, trap->yt);
+                }
+                printf("plane %zu: %zu trapezoids (%.0f, %.0f) to (%.0f, %.0f), portals to",
+                    idx, plane->trapezoids.len, x0, y0, x1, y1);
+                for (size_t p = 0; p < plane->portals.len; ++p) {
+                    printf(" %u", plane->portals.ptr[p].neighbor_plane_id);
+                }
+                printf("\n");
+            }
+        }
+        for (int idx = 0; idx < n_blocked; ++idx) {
+            PathSetPlaneBlocked(&context.path, blocked[idx], true);
+        }
+        GmPos src = { .x = strtof(numbers[1], NULL), .y = strtof(numbers[2], NULL), .plane = (uint16_t)atoi(numbers[3]) };
+        GmPos dst = { .x = strtof(numbers[4], NULL), .y = strtof(numbers[5], NULL), .plane = (uint16_t)atoi(numbers[6]) };
+        GmPos src_any = src, dst_any = dst;
+        bool src_found = PathFindTrapezoidAnyPlane(&context.path, &src_any) != NULL;
+        bool dst_found = PathFindTrapezoidAnyPlane(&context.path, &dst_any) != NULL;
+        printf("source on plane %d%s, destination on plane %d%s\n",
+            src_found ? src_any.plane : -1, src_found && src_any.plane != src.plane ? " (moved)" : "",
+            dst_found ? dst_any.plane : -1, dst_found && dst_any.plane != dst.plane ? " (moved)" : "");
+        if (line) {
+            // The walkable plane every 10 units of the straight line.
+            float dx = dst.x - src.x, dy = dst.y - src.y;
+            size_t n_steps = (size_t)ceilf(sqrtf(dx * dx + dy * dy) / 10.f);
+            int last = -2;
+            for (size_t idx = 0; idx <= n_steps; ++idx) {
+                float t = n_steps != 0 ? (float)idx / (float)n_steps : 0.f;
+                GmPos pos = { .x = src.x + dx * t, .y = src.y + dy * t, .plane = src.plane };
+                int plane = PathFindWalkableTrapezoid(&context.path, &pos) != NULL ? pos.plane : -1;
+                if (plane != last) {
+                    printf("line (%.2f, %.2f): %s %d\n", pos.x, pos.y, plane < 0 ? "not walkable" : "plane", plane);
+                    last = plane;
+                }
+            }
+        }
+        WaypointArray waypoints = {0};
+        bool found = PathFinding(&context.path, src, dst, &waypoints);
+        printf("%s, %zu waypoints\n", found ? "path found" : "no path", waypoints.len);
+        for (size_t idx = 0; idx < waypoints.len; ++idx) {
+            printf("  %zu: %.2f %.2f plane %u\n", idx, waypoints.ptr[idx].pos.x, waypoints.ptr[idx].pos.y, waypoints.ptr[idx].pos.plane);
+        }
+        array_free(&waypoints);
+        ret = found ? 0 : 3;
+
+        if (walk) {
+            static GameSrv srv;
+            srv.map_context = context;
+            GmAgent agent = {0};
+            agent.agent_id = 1;
+            agent.position = src;
+            agent.speed_base = 288.f;
+            GameSrv_WalkAgentTo(&srv, &agent, dst, true);
+            // The world ticks of a session with a player: 20 to 510 ms apart.
+            static const int64_t ticks[] = {509, 96, 112, 99, 21, 129, 278, 508};
+            for (int tick = 0; tick < 400 && agent.speed != 0.f; ++tick) {
+                int64_t ms = ticks[tick % ARRAY_SIZE(ticks)];
+                srv.current_frame_time += ms;
+                srv.last_world_tick = srv.current_frame_time;
+                // GameSrv_WorldTick only moves the agents of the server.
+                GameSrv_UpdateAgentMovement(&srv, &agent, (float)ms / 1000.f);
+                printf("  %6lld ms: (%.2f, %.2f, %u) to (%.2f, %.2f, %u) waypoint %u/%zu\n",
+                    (long long)srv.current_frame_time, agent.position.x, agent.position.y, agent.position.plane,
+                    agent.destination.x, agent.destination.y, agent.destination.plane,
+                    (unsigned)agent.waypoint_idx, agent.waypoints.len);
+            }
+            printf("stopped at (%.2f, %.2f, %u)\n", agent.position.x, agent.position.y, agent.position.plane);
+        }
+    }
+    array_free(&content);
+    FaSetClose(&archives);
+    GmMapManifest_Free(manifest);
+    return ret;
+}
+
+// `skill`: the stats of skills in the table of Gw.exe (see GmSkills.c).
+static int Main_Skill(int argc, char **argv)
+{
+    const char *data_dir = NULL;
+    uint32_t ids[64];
+    int n_ids = 0;
+    for (int idx = 1; idx < argc; ++idx) {
+        const char *val;
+        if ((val = Main_OptionValue(argc, argv, &idx, "--data")) != NULL) {
+            data_dir = val;
+        } else if (n_ids < (int)ARRAY_SIZE(ids)) {
+            ids[n_ids++] = (uint32_t)strtoul(argv[idx], NULL, 10);
+        } else {
+            return Main_UnknownArgument(argv[idx]);
+        }
+    }
+    if (n_ids == 0) {
+        fprintf(stderr, "Usage: OpenTyria skill ID... [--data DIR]\n");
+        return 2;
+    }
+    if (data_dir == NULL) {
+        Launcher_LoadSettings();
+        data_dir = g_Launcher.data_dir[0] ? g_Launcher.data_dir : ".";
+    }
+    if (!GmSkills_LoadFromExe(data_dir)) {
+        fprintf(stderr, "No skill table in '%s/Gw.exe'\n", data_dir);
+        return 1;
+    }
+    int ret = 0;
+    for (int idx = 0; idx < n_ids; ++idx) {
+        const GmSkill *skill = GmSkills_Get(ids[idx]);
+        if (skill == NULL) {
+            printf("%u: not in the table\n", (unsigned)ids[idx]);
+            ret = 1;
+            continue;
+        }
+        printf("%u: type %u profession %u attribute %u target %u energy %u adrenaline %u activation %.2f "
+            "aftercast %.2f duration %u-%u recharge %u scale %u-%u bonus %u-%u animation %u\n",
+            (unsigned)skill->skill_id, skill->type, skill->profession, skill->attribute, skill->target,
+            skill->energy_cost, (unsigned)skill->adrenaline, skill->activation, skill->aftercast,
+            (unsigned)skill->duration0, (unsigned)skill->duration15, (unsigned)skill->recharge,
+            (unsigned)skill->scale0, (unsigned)skill->scale15, (unsigned)skill->bonus0, (unsigned)skill->bonus15,
+            (unsigned)skill->caster_body_animation);
+    }
     return ret;
 }
 
@@ -475,6 +677,10 @@ int main(int argc, char **argv)
         ret = Main_PatchGw(sub_argc, sub_argv);
     } else if (strcmp(command, "webgate") == 0) {
         ret = Main_WebGate(sub_argc, sub_argv);
+    } else if (strcmp(command, "path") == 0) {
+        ret = Main_Path(sub_argc, sub_argv);
+    } else if (strcmp(command, "skill") == 0) {
+        ret = Main_Skill(sub_argc, sub_argv);
     } else if (strcmp(command, "gen-msgnames") == 0) {
         ret = GenMsgNames_Main(sub_argc, sub_argv);
     } else if (strcmp(command, "help") == 0 || strcmp(command, "--help") == 0 || strcmp(command, "-h") == 0) {

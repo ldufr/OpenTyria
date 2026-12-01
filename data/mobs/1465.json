@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1465,
+  "name_text": "Harner",
+  "agent_names": ["Gilderoy Le Fleur [Stylist]"],
+  "npc_update_properties": [1465,116228,0,1677721600,0,524,1,2,[3922, 53710, 34234, 30693]],
+  "model_files": [116685],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": -1.0943486e+09, "max": 832368954, "count": 11}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

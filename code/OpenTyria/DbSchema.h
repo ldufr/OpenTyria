@@ -86,11 +86,11 @@ static const char *DbAccountColsName[] = {
     X(uint32_t, skill_points) \
     X(uint32_t, skill_points_total) \
     X(uint32_t, experience) \
-    X(uint16_t, gold) \
+    X(uint32_t, gold) \
     X(uint8_t, active_weapon_set) \
     X(uint8_t, primary_profession) \
     X(uint8_t, secondary_profession) \
-    X(Bitmap1024, unlocked_skills) \
+    X(Bitmap4096, unlocked_skills) \
     X(Bitmap1024, unlocked_maps) /* One bit per map id */ \
     X(Bitmap1024, completed_missions_nm) \
     X(Bitmap1024, completed_bonuses_nm) \
@@ -183,6 +183,11 @@ typedef array(DbBag) DbBagArray;
     X(uint32_t, model_id) \
     X(uint32_t, file_id) \
     X(uint32_t, flags) \
+    X(uint16_t, materials) \
+    X(uint32_t, value) \
+    X(uint8_t, unk1) \
+    X(static_array(uint16_t, 64), name) \
+    X(static_array(uint32_t, 64), modifiers) \
 
 typedef struct DbItem {
     #define X(T, N) T N;

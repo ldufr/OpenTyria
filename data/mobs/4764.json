@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4764,
+  "name_text": "Istani Peasant",
+  "agent_names": ["Istani Commoner"],
+  "npc_update_properties": [4764,116227,0,1677721600,0,524,3,10,[31549, 54938, 36425, 28059]],
+  "model_files": [245230],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 805381513, "max": 805381513, "count": 35}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

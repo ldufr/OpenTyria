@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 2133,
+  "name_text": "Lord Darrin",
+  "agent_names": ["Baron Egan"],
+  "npc_update_properties": [2133,116227,0,1677721600,0,524,1,7,[4534, 51974, 38987, 9165]],
+  "model_files": [142142],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 9071,
+  "name_text": "Halbrik",
+  "agent_names": ["Halbrik [Skills]"],
+  "npc_update_properties": [9071,141285,0,1677721600,0,524,1,5,[33026, 28767, 55820, 50004, 2653]],
+  "model_files": [116727],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

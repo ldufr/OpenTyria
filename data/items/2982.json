@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "2982",
+  "name_text": "Starter Sword",
+  "definitions": [
+    {"item": {"file_id": 9454, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22001000", "value": 0, "model_id": 2982, "quantity": 1, "name": [10001,48536,57935,32686], "name_text": "Starter Sword", "modifiers": ["0x24B80200", "0xA4880302"]},
+      "sources": [
+        {"kind": "chest", "map_id": 490, "gadget_model_id": "0x000018E2", "count": 1}
+      ]}
+  ]
+}

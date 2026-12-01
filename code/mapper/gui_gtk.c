@@ -22,6 +22,10 @@ enum {
     MAPS_COL_AGENTS_SORT, MAPS_COL_NEEDED_SORT, MAPS_COL_RECORDED, MAPS_COL_WEIGHT, MAPS_COL_COUNT
 };
 enum { NEEDS_COL_KIND, NEEDS_COL_TEXT, NEEDS_COL_POS, NEEDS_COL_DISTANCE, NEEDS_COL_DIRECTION, NEEDS_COL_COUNT };
+enum {
+    SKILLS_COL_ID, SKILLS_COL_NAME, SKILLS_COL_PROFESSION, SKILLS_COL_TYPE, SKILLS_COL_STATUS, SKILLS_COL_STATUS_SORT,
+    SKILLS_COL_PLAYER, SKILLS_COL_NPCS, SKILLS_COL_EFFECTS, SKILLS_COL_MAPS, SKILLS_COL_PLAYER_SKILL, SKILLS_COL_COUNT
+};
 
 typedef struct MapperGui {
     GtkWidget      *window;
@@ -43,6 +47,15 @@ typedef struct MapperGui {
     uint32_t        n_rows;
     uint32_t        row_ids[MAPPER_MAX_MAPS];
     uint64_t        row_hash[MAPPER_MAX_MAPS];
+    // The skills (see MapperSkills.c).
+    MapperSkillSnapshot *skills_snapshot;
+    GtkListStore   *skills;
+    GtkTreeModel   *skills_filter;
+    GtkWidget      *skills_view;
+    GtkWidget      *skills_search;
+    GtkWidget      *skills_missing;
+    GtkWidget      *skills_all;
+    GtkWidget      *skills_summary;
     GtkWidget      *actions_title;
     GtkWidget      *actions_label;
     GtkListStore   *needs;
@@ -316,8 +329,57 @@ static void Gui_FillActions(const MapperSnapshot *snap)
     gtk_label_set_markup(GTK_LABEL(g_Gui.actions_label), text);
 }
 
+// Every skill with what was recorded of it. The list is only filled again
+// when it changed.
+static void Gui_FillSkills(void)
+{
+    MapperSkillSnapshot *snap = g_Gui.skills_snapshot;
+    if (!Mapper_GetSkills(snap)) {
+        return;
+    }
+    if (snap->error[0] != 0) {
+        gtk_label_set_text(GTK_LABEL(g_Gui.skills_summary), snap->error);
+    }
+    uint32_t counts[MapperSkill_PlayerUsed + 1] = {0};
+    uint32_t total = 0;
+    g_Gui.updating = true;
+    gtk_list_store_clear(g_Gui.skills);
+    for (uint32_t idx = 0; idx < snap->n_skills; ++idx) {
+        const MapperSkillInfo *info = &snap->skills[idx];
+        bool player_skill = Mapper_IsPlayerSkill(info);
+        if (player_skill) {
+            ++total;
+            ++counts[info->status];
+        }
+        char name[96];
+        snprintf(name, sizeof(name), "%u %s", (unsigned)info->skill_id, info->name);
+        GtkTreeIter iter;
+        gtk_list_store_append(g_Gui.skills, &iter);
+        gtk_list_store_set(g_Gui.skills, &iter,
+            SKILLS_COL_ID, (guint)info->skill_id, SKILLS_COL_NAME, name,
+            SKILLS_COL_PROFESSION, Mapper_ProfessionName(info->profession),
+            SKILLS_COL_TYPE, Mapper_SkillTypeName(info->type),
+            SKILLS_COL_STATUS, Mapper_SkillStatusName(info->status), SKILLS_COL_STATUS_SORT, (guint)info->status,
+            SKILLS_COL_PLAYER, (guint)info->player_uses, SKILLS_COL_NPCS, (guint)info->npc_uses,
+            SKILLS_COL_EFFECTS, (guint)info->effects, SKILLS_COL_MAPS, (guint)info->maps,
+            SKILLS_COL_PLAYER_SKILL, (gboolean)player_skill, -1);
+    }
+    g_Gui.updating = false;
+    if (snap->error[0] == 0) {
+        char text[512];
+        snprintf(text, sizeof(text),
+            "%u of the %u skills of the professions were used by the player. %u were only used by an NPC, "
+            "%u only had their effect on the player and %u were refused. A use by the player records the messages "
+            "OpenTyria needs to send for it.",
+            counts[MapperSkill_PlayerUsed], total, counts[MapperSkill_NpcUsed], counts[MapperSkill_EffectSeen],
+            counts[MapperSkill_Refused]);
+        gtk_label_set_text(GTK_LABEL(g_Gui.skills_summary), text);
+    }
+}
+
 static void Gui_Refresh(bool force)
 {
+    Gui_FillSkills();
     MapperSnapshot *snap = g_Gui.snapshot;
     Mapper_GetSnapshot(snap, g_Gui.selected);
     if (!force && snap->version == g_Gui.version) {
@@ -356,11 +418,15 @@ static void Gui_Refresh(bool force)
         snprintf(text, sizeof(text),
             "NPC types %u   NPCs and gadgets %u   Gadget models %u   Items %u   Map objects %u\n"
             "Instance manifest %s   Spawn point %s   Visits %u\n"
-            "Merchants %u (%u with stock)   Dialogs %u from %u NPC%s   Quest givers %u   Cinematics %u",
+            "Merchants %u (%u with stock)   Dialogs %u from %u NPC%s   Quest givers %u   Cinematics %u\n"
+            "Quests %u   Skills used %u   NPCs that walked or fought %u (%u fought, %u deaths, %u drops)   Spawned %u   "
+            "Spawn points %u   Exits %u   Map object changes %u   Gadgets used %u",
             info->npc_types, info->agents, info->gadget_models, info->items, info->map_objects,
             Gui_Mark(info->has_instance_manifest), Gui_Mark(info->has_spawn_point), info->visits,
             info->merchants, info->merchants_with_stock, info->dialogs, info->dialog_npcs,
-            info->dialog_npcs == 1 ? "" : "s", info->quest_givers, info->cinematics);
+            info->dialog_npcs == 1 ? "" : "s", info->quest_givers, info->cinematics,
+            info->quests, info->skills, info->mobs, info->engaged, info->deaths, info->drops, info->spawned,
+            info->spawn_points, info->exits, info->object_changes, info->gadgets_used);
         if (!info->recorded) {
             snprintf(text, sizeof(text), "Nothing was recorded on this map yet. Travel there with the mapper attached.");
         }
@@ -739,6 +805,40 @@ static void Gui_OnFilterChanged(GtkWidget *widget, gpointer data)
     g_Gui.updating = false;
 }
 
+static gboolean Gui_SkillVisible(GtkTreeModel *model, GtkTreeIter *iter, gpointer data)
+{
+    (void)data;
+    gchar *name;
+    guint status;
+    gboolean player_skill;
+    gtk_tree_model_get(model, iter, SKILLS_COL_NAME, &name, SKILLS_COL_STATUS_SORT, &status,
+        SKILLS_COL_PLAYER_SKILL, &player_skill, -1);
+    bool visible = name != NULL;
+    if (visible && !gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(g_Gui.skills_all))) {
+        visible = player_skill;
+    }
+    if (visible && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(g_Gui.skills_missing))) {
+        visible = status != MapperSkill_PlayerUsed;
+    }
+    const char *search = gtk_entry_get_text(GTK_ENTRY(g_Gui.skills_search));
+    if (visible && search[0] != 0) {
+        gchar *haystack = g_utf8_casefold(name, -1);
+        gchar *needle = g_utf8_casefold(search, -1);
+        visible = strstr(haystack, needle) != NULL;
+        g_free(haystack);
+        g_free(needle);
+    }
+    g_free(name);
+    return visible;
+}
+
+static void Gui_OnSkillFilterChanged(GtkWidget *widget, gpointer data)
+{
+    (void)widget;
+    (void)data;
+    gtk_tree_model_filter_refilter(GTK_TREE_MODEL_FILTER(g_Gui.skills_filter));
+}
+
 static GtkWidget* Gui_Label(const char *text, bool wrap)
 {
     GtkWidget *label = gtk_label_new(text);
@@ -825,9 +925,7 @@ static GtkWidget* Gui_Build(void)
     gtk_widget_set_vexpand(paned, TRUE);
 
     GtkWidget *left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-    GtkWidget *maps_title = Gui_Label("", false);
-    gtk_label_set_markup(GTK_LABEL(maps_title), "<b>Maps</b>");
-    gtk_box_pack_start(GTK_BOX(left), maps_title, FALSE, FALSE, 0);
+    gtk_container_set_border_width(GTK_CONTAINER(left), 4);
     GtkWidget *filter_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     g_Gui.search = gtk_search_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(g_Gui.search), "Map id or name");
@@ -851,8 +949,48 @@ static GtkWidget* Gui_Build(void)
     gtk_tree_view_set_search_column(GTK_TREE_VIEW(g_Gui.maps_view), MAPS_COL_MAP);
     g_signal_connect(gtk_tree_view_get_selection(GTK_TREE_VIEW(g_Gui.maps_view)), "changed", G_CALLBACK(Gui_OnMapSelected), NULL);
     gtk_box_pack_start(GTK_BOX(left), Gui_Scrolled(g_Gui.maps_view), TRUE, TRUE, 0);
-    gtk_widget_set_size_request(left, 420, -1);
-    gtk_paned_pack1(GTK_PANED(paned), left, FALSE, FALSE);
+
+    // The skills
+    GtkWidget *skills_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+    gtk_container_set_border_width(GTK_CONTAINER(skills_page), 4);
+    g_Gui.skills_summary = Gui_Label("Reading the skills of Gw.exe...", true);
+    gtk_box_pack_start(GTK_BOX(skills_page), g_Gui.skills_summary, FALSE, FALSE, 0);
+    GtkWidget *skills_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    g_Gui.skills_search = gtk_search_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(g_Gui.skills_search), "Skill id or name");
+    g_signal_connect(g_Gui.skills_search, "search-changed", G_CALLBACK(Gui_OnSkillFilterChanged), NULL);
+    gtk_box_pack_start(GTK_BOX(skills_row), g_Gui.skills_search, TRUE, TRUE, 0);
+    g_Gui.skills_missing = gtk_check_button_new_with_label("Not used by the player yet");
+    g_signal_connect(g_Gui.skills_missing, "toggled", G_CALLBACK(Gui_OnSkillFilterChanged), NULL);
+    gtk_box_pack_start(GTK_BOX(skills_row), g_Gui.skills_missing, FALSE, FALSE, 0);
+    g_Gui.skills_all = gtk_check_button_new_with_label("All skills");
+    gtk_widget_set_tooltip_text(g_Gui.skills_all, "Also the skills without a profession (monsters, environment) and the PvP copies");
+    g_signal_connect(g_Gui.skills_all, "toggled", G_CALLBACK(Gui_OnSkillFilterChanged), NULL);
+    gtk_box_pack_start(GTK_BOX(skills_row), g_Gui.skills_all, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(skills_page), skills_row, FALSE, FALSE, 0);
+    g_Gui.skills = gtk_list_store_new(SKILLS_COL_COUNT, G_TYPE_UINT, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING,
+        G_TYPE_STRING, G_TYPE_UINT, G_TYPE_UINT, G_TYPE_UINT, G_TYPE_UINT, G_TYPE_UINT, G_TYPE_BOOLEAN);
+    g_Gui.skills_filter = gtk_tree_model_filter_new(GTK_TREE_MODEL(g_Gui.skills), NULL);
+    gtk_tree_model_filter_set_visible_func(GTK_TREE_MODEL_FILTER(g_Gui.skills_filter), Gui_SkillVisible, NULL, NULL);
+    GtkTreeModel *skills_sort = gtk_tree_model_sort_new_with_model(g_Gui.skills_filter);
+    g_Gui.skills_view = gtk_tree_view_new_with_model(skills_sort);
+    GtkWidget *sv = g_Gui.skills_view;
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Skill", SKILLS_COL_NAME, true), SKILLS_COL_ID);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Profession", SKILLS_COL_PROFESSION, false), SKILLS_COL_PROFESSION);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Type", SKILLS_COL_TYPE, false), SKILLS_COL_TYPE);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Status", SKILLS_COL_STATUS, false), SKILLS_COL_STATUS_SORT);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Player", SKILLS_COL_PLAYER, false), SKILLS_COL_PLAYER);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "NPCs", SKILLS_COL_NPCS, false), SKILLS_COL_NPCS);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Effects", SKILLS_COL_EFFECTS, false), SKILLS_COL_EFFECTS);
+    gtk_tree_view_column_set_sort_column_id(Gui_Column(sv, "Maps", SKILLS_COL_MAPS, false), SKILLS_COL_MAPS);
+    gtk_tree_view_set_search_column(GTK_TREE_VIEW(sv), SKILLS_COL_NAME);
+    gtk_box_pack_start(GTK_BOX(skills_page), Gui_Scrolled(sv), TRUE, TRUE, 0);
+
+    GtkWidget *notebook = gtk_notebook_new();
+    gtk_notebook_append_page(GTK_NOTEBOOK(notebook), left, gtk_label_new("Maps"));
+    gtk_notebook_append_page(GTK_NOTEBOOK(notebook), skills_page, gtk_label_new("Skills"));
+    gtk_widget_set_size_request(notebook, 420, -1);
+    gtk_paned_pack1(GTK_PANED(paned), notebook, FALSE, FALSE);
 
     GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
     g_Gui.actions_title = Gui_Label("", false);
@@ -918,7 +1056,8 @@ int Gui_MapperRun(int argc, char **argv)
         return 1;
     }
     g_Gui.snapshot = calloc(1, sizeof(*g_Gui.snapshot));
-    if (g_Gui.snapshot == NULL || Mapper_Start(true) != 0) {
+    g_Gui.skills_snapshot = calloc(1, sizeof(*g_Gui.skills_snapshot));
+    if (g_Gui.snapshot == NULL || g_Gui.skills_snapshot == NULL || Mapper_Start(true) != 0) {
         fprintf(stderr, "Couldn't start the mapper\n");
         return 1;
     }
@@ -939,5 +1078,6 @@ int Gui_MapperRun(int argc, char **argv)
     // Saves every map and detaches from the client.
     Mapper_Stop();
     free(g_Gui.snapshot);
+    free(g_Gui.skills_snapshot);
     return 0;
 }

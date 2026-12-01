@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4749,
+  "name_text": "Shore Watcher",
+  "agent_names": ["Jibehr"],
+  "npc_update_properties": [4749,116227,0,1677721600,0,524,1,15,[31541, 35103, 44829, 8695]],
+  "model_files": [245195],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 805556612, "max": 805556612, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 4}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

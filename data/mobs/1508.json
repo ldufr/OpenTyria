@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1508,
+  "name_text": "Prince Rurik",
+  "agent_names": ["Prince Rurik"],
+  "npc_update_properties": [1508,116228,0,1677721600,0,524,1,10,[3966, 55232, 41704, 20669]],
+  "model_files": [129997],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

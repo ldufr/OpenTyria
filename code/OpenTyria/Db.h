@@ -52,9 +52,30 @@ int Db_CreateBag(Database *database, DbBag *bag);
 int Db_CreateBags(Database *database, DbBag *bags, size_t count);
 int Db_CreateItem(Database *database, DbItem *item);
 int Db_CreateItems(Database *database, DbItem *items, size_t count);
+// An item is kept by its bag and slot: a move deletes the old slot and
+// creates the item in the new one.
+int Db_DeleteItem(Database *database, GmUuid account_id, GmUuid char_id, uint8_t bag_model_id, uint16_t slot);
+int Db_UpdateCharacterGold(Database *database, GmUuid account_id, GmUuid char_id, uint32_t gold);
+int Db_UpdateCharacterExperience(Database *database, GmUuid account_id, GmUuid char_id, uint32_t experience);
+int Db_UpdateCharacterSkills(Database *database, GmUuid account_id, GmUuid char_id, const DbCharacter *character);
+int Db_UpdateCharacterProgress(Database *database, GmUuid account_id, GmUuid char_id, const DbCharacter *character);
 int Db_UpdateLastPlayedCharacter(Database *database, GmUuid account_id, GmUuid char_id);
 int Db_UpdateEulaAccepted(Database *database, GmUuid account_id, bool eula_accepted);
 int Db_SetCharacterEnteredGame(Database *database, GmUuid account_id, GmUuid char_id);
+// The outpost the character starts in at the next login.
+int Db_UpdateLastOutpost(Database *database, GmUuid account_id, GmUuid char_id, uint16_t map_id);
+
+// The quest log of a character and its mission objectives on a map (see
+// GmStory.h). The results are stb_ds arrays in the order the entries were
+// added. A Set adds the entry or updates it.
+int Db_GetCharacterQuests(Database *database, GmUuid char_id, GmQuestEntry **result);
+int Db_SetCharacterQuest(Database *database, GmUuid char_id, const GmQuestEntry *entry);
+int Db_DeleteCharacterQuest(Database *database, GmUuid char_id, uint32_t quest_id);
+int Db_GetCharacterAttributes(Database *database, GmUuid char_id, uint8_t *ranks, size_t count);
+int Db_SetCharacterAttribute(Database *database, GmUuid char_id, uint32_t attribute, uint32_t rank);
+int Db_GetCharacterObjectives(Database *database, GmUuid char_id, uint16_t map_id, GmObjectiveEntry **result);
+int Db_SetCharacterObjective(Database *database, GmUuid char_id, uint16_t map_id, const GmObjectiveEntry *entry);
+int Db_DeleteCharacterObjectives(Database *database, GmUuid char_id, uint16_t map_id);
 
 // Settings in the `settings` table (see launcher/DbSettings.c) that the
 // servers read as well as the launcher.

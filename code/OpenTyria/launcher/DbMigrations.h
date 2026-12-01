@@ -15,7 +15,10 @@
     X(4, "0004_logs.sql")                 \
     X(5, "0005_character_mode_flags.sql") \
     X(6, "0006_character_entered_game.sql") \
-    X(7, "0007_character_map_bitmaps.sql")
+    X(7, "0007_character_map_bitmaps.sql") \
+    X(8, "0008_character_quests.sql")     \
+    X(9, "0009_item_details.sql")     \
+    X(10, "0010_character_attributes.sql")
 
 // The Windows resource ID of a migration (see win32/OpenTyria.rc).
 #define DB_MIGRATION_RES_BASE 1000

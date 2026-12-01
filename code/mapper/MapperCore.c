@@ -3,16 +3,28 @@
 // The maps the mapper records. Every message of the trace goes to the map the
 // client is on. Each map has the files below in the output folder:
 //
-//   <map id>.jsonl       Every message exchanged on the map over every visit
-//                        (the lines of the trace as they are). It's read again
-//                        when the map is entered so nothing is lost between
-//                        sessions.
+//   archive/<map id>/    Every message exchanged on the map over every visit
+//                        (see MapperArchive.c). It's read again when the map is
+//                        entered so nothing is lost between sessions.
 //   <map id>.json        The manifest (see GmMapManifest.h) built from the
 //                        messages like `gen-map-population` does. An existing
 //                        file keeps everything but its population. A new one
 //                        starts from the built-in manifest when there's one.
-//   <map id>.npcs.json   What the manifest has no room for yet: the dialogs and
-//                        the stock of the merchants (see Mapper_WriteNpcs).
+//   <map id>.npcs.json   What the manifest has no room for yet about the NPCs:
+//                        their dialogs with the quest log they were seen with,
+//                        what each dialog choice and talking to them caused,
+//                        their quest markers, what they say, the stock of the
+//                        merchants and the prices traders quoted (see
+//                        Mapper_WriteNpcs).
+//   <map id>.world.json  The spawn points by the map the player came from,
+//                        where the player left the map, the map objects that
+//                        changed during play, the gadgets (signposts and
+//                        chests), the mission and the items on the ground.
+//   <map id>.mobs.json   What the NPCs did: patrols, aggro, combat, deaths and
+//                        drops (see MapperMobs.c).
+//   <map id>.quests.json The quests (see MapperQuests.c).
+//   <map id>.skills.json The skills used on the map (see MapperSkills.c). Only
+//                        written once one was.
 //   <map id>.cinematics.json
 //                        The cinematics played on the map with what triggered
 //                        them (see MapperCinematics.c). Only written once the
@@ -21,9 +33,6 @@
 // The population comes from GenPopCollector (GenMapPopulation.c). The
 // rest of the file follows the NPCs the player talks to.
 
-// The team token of NPCs that aren't hostile ('nonc').
-#define MAPPER_TEAM_NONCOMBATANT 0x6E6F6E63u
-#define MAPPER_PROP_APPLY_MARKER 11
 // The first field of MERCHANT_WINDOW_OPEN for a weaponsmith's customize window.
 // The second field is the fee. It has no stock.
 #define MAPPER_WINDOW_WEAPONSMITH 4
@@ -40,15 +49,55 @@ typedef struct MapperButton {
     uint32_t  skill_id;
 } MapperButton;
 
-// DIALOG_BODY and the DIALOG_BUTTON that follow.
+// DIALOG_BODY and the DIALOG_BUTTON that follow or SIGNPOST_BODY and the
+// SIGNPOST_BUTTON that follow.
 typedef struct MapperDialog {
     // The dialog id the client sent to get there or 0 for the first dialog of
     // a talk.
     uint32_t      after;
+    bool          signpost;
     uint16_t     *body;
     size_t        n_body;
     MapperButton *buttons;
+    // The different quest logs it was seen with (stb_ds arrays).
+    MapperQuest **logs;
+    // The quest log while it's received.
+    MapperQuest  *draft_log;
 } MapperDialog;
+
+// What picking a dialog choice of an NPC caused.
+typedef struct MapperChoice {
+    uint32_t       dialog_id;
+    MapperOutcome *outcomes;
+} MapperChoice;
+
+// AGENT_PROPERTY_UPDATE_INT 11 (a quest marker) or 12 (removed).
+typedef struct MapperMarkerChange {
+    // The marker or -1 when it was removed.
+    int64_t      marker;
+    // The dialog choice picked last with the NPC or 0.
+    uint32_t     after_dialog;
+    MapperQuest *quests;
+} MapperMarkerChange;
+
+// The price a trader quoted for an item (REQUEST_QUOTE and ITEM_PRICE_QUOTE).
+typedef struct MapperQuote {
+    char    *request;
+    char    *item;
+    uint32_t price;
+    uint32_t seen;
+} MapperQuote;
+
+// TRANSACT_ITEMS and what came back.
+typedef struct MapperTrade {
+    char      *request;
+    MapperMsg *msgs;
+} MapperTrade;
+
+#define MAPPER_MAX_MARKERS 32
+#define MAPPER_MAX_SPEECH  32
+#define MAPPER_MAX_QUOTES  200
+#define MAPPER_MAX_TRADES  50
 
 // The items of a merchant or trader window.
 typedef struct MapperStock {
@@ -75,7 +124,40 @@ typedef struct MapperNpc {
     // Its window opened as a weaponsmith with this fee.
     bool          weaponsmith;
     uint32_t      customize_fee;
+    MapperMarkerChange *markers;
+    // CHAT_MESSAGE_NPC, AGENT_UPDATE_SPEECH_BUBBLE and AGENT_DISPLAY_DIALOG.
+    MapperSeenMsg *speech;
+    // What talking to it (or interacting with a gadget) caused.
+    MapperOutcome *talks;
+    MapperChoice  *choices;
+    MapperQuote   *quotes;
+    MapperTrade   *trades;
+    // OPEN_CHEST for a gadget.
+    uint32_t       opened;
 } MapperNpc;
+
+// What the player did that the messages that follow can be the outcome of.
+typedef enum MapperEffectKind {
+    MapperEffect_None,
+    MapperEffect_Talk,
+    MapperEffect_Dialog,
+    MapperEffect_Gadget,
+    MapperEffect_Quote,
+    MapperEffect_Trade,
+} MapperEffectKind;
+
+typedef struct MapperEffects {
+    MapperEffectKind kind;
+    // The NPC or gadget it's about.
+    int64_t          key;
+    uint32_t         dialog_id;
+    int64_t          start_ms;
+    // When the NPC talked to first answered or -1 (see Mapper_EffectMsg).
+    int64_t          reply_ms;
+    char            *request;
+    MapperMsg       *msgs;
+    MapperQuest     *quests;
+} MapperEffects;
 
 typedef struct { int64_t key; MapperNpc value; } MapperNpcEntry;
 
@@ -86,6 +168,11 @@ typedef struct MapperMap {
     // By the key of the agent in the collector.
     MapperNpcEntry *npcs;
     MapperCinematics cins;
+    MapperQuests    quests;
+    MapperSkills    skills;
+    MapperMobs      mobs;
+    MapperWorld     world;
+    MapperEffects   effects;
     uint32_t        visits;
     // The manifest the population is written into: the saved one, the
     // built-in one or none.
@@ -101,6 +188,11 @@ typedef struct MapperMap {
     uint32_t        last_pick;
     int64_t         window_owner;
     MapperStock     window;
+    // The NPC whose merchant or trader window opened last. The quotes and
+    // trades are about it.
+    int64_t         open_npc;
+    // The time of the line being read in ms since 1970 or -1.
+    int64_t         time_ms;
     bool            has_player_pos;
     Vec2f           player_pos;
     // The position comes from the client's memory (Mapper_SetPlayerPos) so the
@@ -112,13 +204,23 @@ typedef struct MapperMap {
     // What the player did since Mapper.c took them (an stb_ds array).
     MapperAction   *actions;
 
-    FILE           *trace;
+    MapperArchiveWriter archive;
     uint64_t        npc_changes;
     // pop.changes + npc_changes when it was last saved.
     uint64_t        saved_changes;
     uint64_t        last_save_ms;
     uint64_t        last_new_ms;
+    // The last `player_pos` line kept (see MapperArchive.c).
+    int64_t         pos_kept_ms;
+    Vec2f           pos_kept;
     uint64_t        lines;
+    // The player moved or did something outside a cinematic on a visit. An
+    // instance that only plays a cinematic and sends the player on (the
+    // Nightfall intro on 514) has no NPC to talk to.
+    bool            played;
+    // The character's name as it's written in the lines (INSTANCE_LOAD_PLAYER_NAME)
+    // or NULL. See Mapper_HideName.
+    char           *player_name;
     uint64_t        bad_lines;
     char            error[256];
 } MapperMap;
@@ -137,7 +239,53 @@ static void Mapper_FreeDialog(MapperDialog *dialog)
         free(dialog->buttons[idx].label);
     }
     stbds_arrfree(dialog->buttons);
+    for (size_t idx = 0; idx < stbds_arrlenu(dialog->logs); ++idx) {
+        stbds_arrfree(dialog->logs[idx]);
+    }
+    stbds_arrfree(dialog->logs);
+    stbds_arrfree(dialog->draft_log);
     memset(dialog, 0, sizeof(*dialog));
+}
+
+static void Mapper_FreeEffects(MapperEffects *effects)
+{
+    free(effects->request);
+    Mapper_FreeMsgs(&effects->msgs);
+    stbds_arrfree(effects->quests);
+    memset(effects, 0, sizeof(*effects));
+}
+
+static void Mapper_FreeNpc(MapperNpc *npc)
+{
+    for (size_t jdx = 0; jdx < stbds_arrlenu(npc->dialogs); ++jdx) {
+        Mapper_FreeDialog(&npc->dialogs[jdx]);
+    }
+    stbds_arrfree(npc->dialogs);
+    stbds_arrfree(npc->picked);
+    Mapper_FreeStock(&npc->stock);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->markers); ++idx) {
+        stbds_arrfree(npc->markers[idx].quests);
+    }
+    stbds_arrfree(npc->markers);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->speech); ++idx) {
+        free(npc->speech[idx].fields);
+    }
+    stbds_arrfree(npc->speech);
+    Mapper_FreeOutcomes(&npc->talks);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->choices); ++idx) {
+        Mapper_FreeOutcomes(&npc->choices[idx].outcomes);
+    }
+    stbds_arrfree(npc->choices);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->quotes); ++idx) {
+        free(npc->quotes[idx].request);
+        free(npc->quotes[idx].item);
+    }
+    stbds_arrfree(npc->quotes);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->trades); ++idx) {
+        free(npc->trades[idx].request);
+        Mapper_FreeMsgs(&npc->trades[idx].msgs);
+    }
+    stbds_arrfree(npc->trades);
 }
 
 static void Mapper_FreeMap(MapperMap *map)
@@ -146,24 +294,23 @@ static void Mapper_FreeMap(MapperMap *map)
         return;
     }
     for (size_t idx = 0; idx < stbds_hmlenu(map->npcs); ++idx) {
-        MapperNpc *npc = &map->npcs[idx].value;
-        for (size_t jdx = 0; jdx < stbds_arrlenu(npc->dialogs); ++jdx) {
-            Mapper_FreeDialog(&npc->dialogs[jdx]);
-        }
-        stbds_arrfree(npc->dialogs);
-        stbds_arrfree(npc->picked);
-        Mapper_FreeStock(&npc->stock);
+        Mapper_FreeNpc(&map->npcs[idx].value);
     }
     stbds_hmfree(map->npcs);
     stbds_arrfree(map->actions);
+    free(map->player_name);
     MapperCin_Free(&map->cins);
+    MapperQuests_Free(&map->quests);
+    MapperSkills_Free(&map->skills);
+    MapperMobs_Free(&map->mobs);
+    MapperWorld_Free(&map->world);
+    Mapper_FreeEffects(&map->effects);
     Mapper_FreeDialog(&map->draft);
     Mapper_FreeStock(&map->window);
     GenPop_Free(&map->pop);
     GmMapManifest_Free(map->base);
-    if (map->trace != NULL) {
-        fclose(map->trace);
-    }
+    MapperArchive_Flush(&map->archive);
+    MapperArchive_FreeWriter(&map->archive);
     free(map);
 }
 
@@ -295,6 +442,14 @@ static uint32_t Mapper_NpcId(MapperMap *map, int64_t key)
     return (model_id >> 28) == GEN_POP_NPC_BASE ? model_id & 0x0FFFFFFF : 0;
 }
 
+// The agent `key` like the actions and the needs show it: "Kormir (NPC 4916)"
+// or "NPC 4916" when its name isn't known.
+static void Mapper_NpcKeyLabel(MapperMap *map, int64_t key, char *result, size_t size)
+{
+    GenPopAgent *agent = key >= 0 ? GenPop_FindAgent(&map->pop, key) : NULL;
+    Mapper_NpcLabel(&map->pop.trace, agent, Mapper_NpcId(map, key), result, size);
+}
+
 // Whether the list shows "Talk to NPC" for `npc` (see Mapper_BuildInfo).
 static bool Mapper_Talked(const MapperNpc *npc)
 {
@@ -323,7 +478,7 @@ static bool Mapper_TextEqual(const uint16_t *left, size_t n_left, const uint16_t
 
 static bool Mapper_DialogEqual(const MapperDialog *left, const MapperDialog *right)
 {
-    if (!Mapper_TextEqual(left->body, left->n_body, right->body, right->n_body) ||
+    if (left->signpost != right->signpost || !Mapper_TextEqual(left->body, left->n_body, right->body, right->n_body) ||
         stbds_arrlenu(left->buttons) != stbds_arrlenu(right->buttons)) {
         return false;
     }
@@ -337,19 +492,37 @@ static bool Mapper_DialogEqual(const MapperDialog *left, const MapperDialog *rig
     return true;
 }
 
-// Whether `npc` already has `dialog`.
-static bool Mapper_HasDialog(const MapperNpc *npc, const MapperDialog *dialog)
+// The index of `dialog` in the dialogs of `npc` or -1.
+static ptrdiff_t Mapper_FindDialog(const MapperNpc *npc, const MapperDialog *dialog)
 {
     for (size_t idx = 0; idx < stbds_arrlenu(npc->dialogs); ++idx) {
         if (Mapper_DialogEqual(&npc->dialogs[idx], dialog)) {
-            return true;
+            return (ptrdiff_t)idx;
         }
     }
-    return false;
+    return -1;
+}
+
+static bool Mapper_HasDialog(const MapperNpc *npc, const MapperDialog *dialog)
+{
+    return Mapper_FindDialog(npc, dialog) >= 0;
+}
+
+// Adds the quest log `log` to those `dialog` was seen with. Returns true when
+// it's a new one.
+static bool Mapper_AddLog(MapperDialog *dialog, const MapperQuest *log)
+{
+    for (size_t idx = 0; idx < stbds_arrlenu(dialog->logs); ++idx) {
+        if (Mapper_SameQuests(dialog->logs[idx], log)) {
+            return false;
+        }
+    }
+    stbds_arrput(dialog->logs, Mapper_CopyQuests(log));
+    return true;
 }
 
 // Adds the dialog that's being received to its NPC. A dialog the NPC already
-// has is dropped.
+// has only adds the quest log it was seen with.
 static void Mapper_FinishDialog(MapperMap *map)
 {
     if (!map->has_draft) {
@@ -361,16 +534,36 @@ static void Mapper_FinishDialog(MapperMap *map)
         return;
     }
     MapperNpc *npc = Mapper_Npc(map, map->draft_npc);
-    if (Mapper_HasDialog(npc, &map->draft)) {
+    ptrdiff_t found = Mapper_FindDialog(npc, &map->draft);
+    if (found >= 0) {
+        if (Mapper_AddLog(&npc->dialogs[found], map->draft.draft_log)) {
+            ++map->npc_changes;
+        }
         Mapper_FreeDialog(&map->draft);
         return;
     }
     // The quest giver's dialog was missing.
     bool needed = npc->has_marker && stbds_arrlenu(npc->dialogs) == 0;
+    Mapper_AddLog(&map->draft, map->draft.draft_log);
+    stbds_arrfree(map->draft.draft_log);
+    map->draft.draft_log = NULL;
     stbds_arrput(npc->dialogs, map->draft);
     memset(&map->draft, 0, sizeof(map->draft));
     ++map->npc_changes;
-    Mapper_AddAction(map, needed, "Got a new dialog of NPC %u", Mapper_NpcId(map, map->draft_npc));
+    Mapper_AddAction(map, needed, "Got a new %s of %s %u", stbds_arrlast(npc->dialogs).signpost ? "signpost" : "dialog",
+        Mapper_NpcId(map, map->draft_npc) != 0 ? "NPC" : "gadget", Mapper_NpcId(map, map->draft_npc));
+}
+
+// Starts a dialog or a signpost that's being received.
+static void Mapper_StartDialog(MapperMap *map, bool signpost, const JsonValue *body)
+{
+    Mapper_FinishDialog(map);
+    map->has_draft = true;
+    map->draft_npc = map->talking_to;
+    map->draft.after = map->last_pick;
+    map->draft.signpost = signpost;
+    map->draft.body = Mapper_CopyText(body, &map->draft.n_body);
+    map->draft.draft_log = Mapper_CopyQuests(map->cins.ctx.quests);
 }
 
 static void Mapper_AddUnique(uint32_t **values, uint32_t value)
@@ -412,8 +605,8 @@ static void Mapper_OpenWindow(MapperMap *map, uint32_t window, bool trader)
         Mapper_FreeStock(&map->window);
         return;
     }
+    map->open_npc = map->window_owner;
     MapperNpc *npc = Mapper_Npc(map, map->window_owner);
-    uint32_t npc_id = Mapper_NpcId(map, map->window_owner);
     map->window.window = window;
     map->window.trader = trader;
     // The list asks to talk to a merchant again when its window opened
@@ -433,13 +626,17 @@ static void Mapper_OpenWindow(MapperMap *map, uint32_t window, bool trader)
         npc->has_stock = true;
         memset(&map->window, 0, sizeof(map->window));
         ++map->npc_changes;
-        Mapper_AddAction(map, was_missing_stock, "Got %s stock of %s NPC %u (%zu items)",
-            larger ? "a larger" : "the", trader ? "trader" : "merchant", npc_id, n_items);
+        char label[160];
+        Mapper_NpcKeyLabel(map, map->window_owner, label, sizeof(label));
+        Mapper_AddAction(map, was_missing_stock, "Got %s stock of %s %s (%zu items)",
+            larger ? "a larger" : "the", trader ? "trader" : "merchant", label, n_items);
     } else {
         Mapper_FreeStock(&map->window);
         if (first_window) {
-            Mapper_AddAction(map, false, "Opened the window of %s NPC %u without its stock",
-                trader ? "trader" : "merchant", npc_id);
+            char label[160];
+            Mapper_NpcKeyLabel(map, map->window_owner, label, sizeof(label));
+            Mapper_AddAction(map, false, "Opened the window of %s %s without its stock",
+                trader ? "trader" : "merchant", label);
         }
     }
     map->window_owner = -1;
@@ -450,41 +647,280 @@ static void Mapper_OpenWeaponsmith(MapperMap *map, uint32_t fee)
 {
     Mapper_FreeStock(&map->window);
     if (map->window_owner >= 0) {
+        map->open_npc = map->window_owner;
         MapperNpc *npc = Mapper_Npc(map, map->window_owner);
         if (!npc->weaponsmith || npc->customize_fee != fee) {
             npc->weaponsmith = true;
             npc->customize_fee = fee;
             ++map->npc_changes;
-            Mapper_AddAction(map, false, "Got the weaponsmith window of NPC %u (fee %u)",
-                Mapper_NpcId(map, map->window_owner), fee);
+            char label[160];
+            Mapper_NpcKeyLabel(map, map->window_owner, label, sizeof(label));
+            Mapper_AddAction(map, false, "Got the weaponsmith window of %s (fee %u)", label, fee);
         }
     }
     map->window_owner = -1;
 }
 
+static MapperChoice* Mapper_Choice(MapperNpc *npc, uint32_t dialog_id)
+{
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->choices); ++idx) {
+        if (npc->choices[idx].dialog_id == dialog_id) {
+            return &npc->choices[idx];
+        }
+    }
+    MapperChoice choice = { dialog_id, NULL };
+    stbds_arrput(npc->choices, choice);
+    return &stbds_arrlast(npc->choices);
+}
+
+// The quotes of ITEM_PRICE_QUOTE in what came after REQUEST_QUOTE.
+static void Mapper_AddQuotes(MapperMap *map, MapperNpc *npc, const MapperEffects *effects)
+{
+    for (size_t idx = 0; idx < stbds_arrlenu(effects->msgs); ++idx) {
+        const MapperMsg *msg = &effects->msgs[idx];
+        if (msg->from_client || msg->header != 247) {
+            continue;
+        }
+        char *end;
+        unsigned long item_id = strtoul(msg->fields + 1, &end, 10);
+        uint32_t price = *end == ',' ? (uint32_t)strtoul(end + 1, NULL, 10) : 0;
+        char *item = Mapper_ItemJson(&map->pop.trace, GEN_POP_KEY(map->pop.instance, item_id));
+        const char *request = effects->request != NULL ? effects->request : "null";
+        bool found = false;
+        for (size_t jdx = 0; jdx < stbds_arrlenu(npc->quotes) && !found; ++jdx) {
+            MapperQuote *quote = &npc->quotes[jdx];
+            if (quote->price == price && strcmp(quote->request, request) == 0 &&
+                (quote->item == NULL ? item == NULL : item != NULL && strcmp(quote->item, item) == 0)) {
+                ++quote->seen;
+                found = true;
+            }
+        }
+        if (found || stbds_arrlenu(npc->quotes) >= MAPPER_MAX_QUOTES) {
+            free(item);
+            continue;
+        }
+        MapperQuote quote = { Mapper_StrDup(request, strlen(request)), item, price, 1 };
+        stbds_arrput(npc->quotes, quote);
+        ++map->npc_changes;
+    }
+}
+
+// Keeps what came after the player did something with what it was about.
+static void Mapper_CommitEffects(MapperMap *map)
+{
+    MapperEffects *effects = &map->effects;
+    if (effects->kind == MapperEffect_None || effects->key < 0) {
+        Mapper_FreeEffects(effects);
+        return;
+    }
+    if (effects->reply_ms < 0) {
+        // The NPC didn't answer: only what came right after the click.
+        size_t kept = 0;
+        for (size_t idx = 0; idx < stbds_arrlenu(effects->msgs); ++idx) {
+            if (effects->msgs[idx].t_ms > MAPPER_EFFECT_MS) {
+                free(effects->msgs[idx].fields);
+            } else {
+                effects->msgs[kept++] = effects->msgs[idx];
+            }
+        }
+        stbds_arrsetlen(effects->msgs, kept);
+    }
+    MapperNpc *npc = Mapper_Npc(map, effects->key);
+    GenPopAgent *agent = GenPop_FindAgent(&map->pop, effects->key);
+    switch (effects->kind) {
+    case MapperEffect_Talk:
+    case MapperEffect_Dialog:
+    case MapperEffect_Gadget: {
+        if (agent != NULL) {
+            uint32_t model_id = GenPop_U32(agent->create, 1);
+            uint32_t npc_id = (model_id >> 28) == GEN_POP_NPC_BASE ? model_id & 0x0FFFFFFF : 0;
+            MapperQuests_OnOutcome(&map->quests, map->map_id, npc_id, model_id, GenPop_AgentPos(agent),
+                effects->dialog_id, effects->msgs, effects->quests);
+        }
+        MapperOutcome **list = effects->kind == MapperEffect_Dialog
+            ? &Mapper_Choice(npc, effects->dialog_id)->outcomes : &npc->talks;
+        if (Mapper_AddOutcome(list, &effects->msgs, effects->quests)) {
+            ++map->npc_changes;
+        }
+        break;
+    }
+    case MapperEffect_Quote:
+        Mapper_AddQuotes(map, npc, effects);
+        break;
+    case MapperEffect_Trade:
+        if (stbds_arrlenu(npc->trades) < MAPPER_MAX_TRADES) {
+            const char *request = effects->request != NULL ? effects->request : "null";
+            MapperTrade trade = { Mapper_StrDup(request, strlen(request)), effects->msgs };
+            effects->msgs = NULL;
+            stbds_arrput(npc->trades, trade);
+            ++map->npc_changes;
+        }
+        break;
+    case MapperEffect_None:
+        break;
+    }
+    Mapper_FreeEffects(effects);
+}
+
+static void Mapper_StartEffects(MapperMap *map, MapperEffectKind kind, int64_t key, uint32_t dialog_id, const GenPopFields *request)
+{
+    Mapper_CommitEffects(map);
+    MapperEffects *effects = &map->effects;
+    effects->kind = kind;
+    effects->key = key;
+    effects->dialog_id = dialog_id;
+    effects->start_ms = map->time_ms;
+    effects->reply_ms = kind == MapperEffect_Talk ? -1 : map->time_ms;
+    effects->request = request != NULL ? Mapper_FieldsJson(request) : NULL;
+    effects->quests = Mapper_CopyQuests(map->cins.ctx.quests);
+}
+
+// Whether the server message `header` is the NPC `key` answering the player
+// who talked to it: its dialog, what it says, its window or its signpost.
+static bool Mapper_IsReply(MapperMap *map, int64_t key, int64_t header, const GenPopFields *v)
+{
+    switch (header) {
+    case 128: case 267: case 195: case 205: // DIALOG_BODY, SIGNPOST_BODY, the windows
+        return true;
+    case 129: case 268: case 95: case 158: case 165: // the senders and the NPC text
+        return GenPop_AgentKey(&map->pop, GenPop_Int(v, 0)) == key;
+    }
+    return false;
+}
+
+// A message of the server while the player's last action may still have an
+// outcome. The player often clicks an NPC from far away and walks to it so
+// the outcome of talking to an NPC starts when it answers. What came before
+// is about the walk.
+static void Mapper_EffectMsg(MapperMap *map, int64_t header, const GenPopFields *v)
+{
+    MapperEffects *effects = &map->effects;
+    if (effects->kind == MapperEffect_None) {
+        return;
+    }
+    bool timed = map->time_ms >= 0 && effects->start_ms >= 0;
+    if (effects->reply_ms < 0 && Mapper_IsReply(map, effects->key, header, v)) {
+        effects->reply_ms = map->time_ms;
+        // What came just before the answer can belong to it (the marker
+        // goes away before the dialog comes).
+        size_t kept = 0;
+        for (size_t idx = 0; idx < stbds_arrlenu(effects->msgs); ++idx) {
+            MapperMsg *msg = &effects->msgs[idx];
+            if (timed && effects->start_ms + msg->t_ms < map->time_ms - MAPPER_REPLY_LEAD_MS) {
+                free(msg->fields);
+            } else {
+                effects->msgs[kept++] = *msg;
+            }
+        }
+        stbds_arrsetlen(effects->msgs, kept);
+    }
+    if (timed && (effects->reply_ms >= 0
+            ? map->time_ms - effects->reply_ms > MAPPER_EFFECT_MS
+            : map->time_ms - effects->start_ms > MAPPER_WALK_MS)) {
+        Mapper_CommitEffects(map);
+        return;
+    }
+    if (stbds_arrlenu(effects->msgs) >= MAPPER_MAX_EFFECTS || !Mapper_IsEffect(header, v)) {
+        return;
+    }
+    MapperMsg msg = {0};
+    msg.t_ms = map->time_ms >= 0 && effects->start_ms >= 0 ? map->time_ms - effects->start_ms : 0;
+    msg.header = (uint16_t)header;
+    msg.fields = Mapper_FieldsJson(v);
+    stbds_arrput(effects->msgs, msg);
+}
+
 static void Mapper_NewInstance(MapperMap *map)
 {
     Mapper_FinishDialog(map);
+    Mapper_CommitEffects(map);
     Mapper_FreeStock(&map->window);
+    MapperMobs_NewInstance(&map->mobs);
+    MapperWorld_NewInstance(&map->world);
     map->draft_npc = -1;
     map->talking_to = -1;
     map->window_owner = -1;
+    map->open_npc = -1;
     map->last_pick = 0;
     map->live_pos = false;
     ++map->visits;
     Mapper_AddAction(map, false, "Entered map %u (visit %u)", (unsigned)map->map_id, map->visits);
 }
 
-// What the client and the server say about the NPCs. Runs before the collector
-// reads the same message so the agent ids are those of the instance so far.
+static void Mapper_AddMarker(MapperMap *map, int64_t key, int64_t marker)
+{
+    MapperNpc *npc = Mapper_Npc(map, key);
+    if (marker >= 0 && !npc->has_marker) {
+        npc->has_marker = true;
+        npc->marker = (uint32_t)marker;
+        ++map->npc_changes;
+    }
+    size_t count = stbds_arrlenu(npc->markers);
+    if ((count != 0 && npc->markers[count - 1].marker == marker) || count >= MAPPER_MAX_MARKERS) {
+        return;
+    }
+    uint32_t after = map->talking_to == key ? map->last_pick : 0;
+    MapperMarkerChange change = { marker, after, Mapper_CopyQuests(map->cins.ctx.quests) };
+    stbds_arrput(npc->markers, change);
+    ++map->npc_changes;
+}
+
+static void Mapper_AddSpeech(MapperMap *map, int64_t key, int64_t header, const GenPopFields *v)
+{
+    MapperNpc *npc = Mapper_Npc(map, key);
+    char *fields = Mapper_FieldsJson(v);
+    for (size_t idx = 0; idx < stbds_arrlenu(npc->speech); ++idx) {
+        if (npc->speech[idx].header == header && strcmp(npc->speech[idx].fields, fields) == 0) {
+            ++npc->speech[idx].seen;
+            free(fields);
+            return;
+        }
+    }
+    if (stbds_arrlenu(npc->speech) >= MAPPER_MAX_SPEECH) {
+        free(fields);
+        return;
+    }
+    MapperSeenMsg speech = { (uint16_t)header, fields, 1 };
+    stbds_arrput(npc->speech, speech);
+    ++map->npc_changes;
+}
+
+// Whether a message the client sends is the player doing something (and not
+// moving, the pings or loading).
+static bool Mapper_IsAction(int64_t header)
+{
+    switch (header) {
+    case 9: case 12: case 13:         // pings and the heartbeat
+    case 40: case 61: case 62: case 64: case 71: // moving and turning
+    // Not named in opcodes.h: (agent, agent) each time the agent under the
+    // cursor or the target changes. The client sends it while the player
+    // waits for a dialog so it would end every outcome.
+    case 193:
+        return false;
+    }
+    return true;
+}
+
+// What the client and the server say about the NPCs and gadgets. Runs before
+// the collector reads the same message so the agent ids are those of the
+// instance so far.
 static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, GenPopFields *v)
 {
     GenPopCollector *pop = &map->pop;
     if (from_client) {
+        switch (header) {
+        case 38: case 57: case 59: case 61: case 62: case 63: case 64: case 70: case 81: case 83:
+            if (!pop->in_cinematic && !map->played) {
+                map->played = true;
+                ++map->npc_changes;
+            }
+            break;
+        }
         if (header == 57) { // INTERACT_LIVING
             Mapper_FinishDialog(map);
             map->talking_to = GenPop_AgentKey(pop, GenPop_Int(v, 0));
             map->last_pick = 0;
+            Mapper_StartEffects(map, MapperEffect_Talk, map->talking_to, 0, NULL);
             if (map->talking_to >= 0) {
                 MapperNpc *npc = Mapper_Npc(map, map->talking_to);
                 bool talked = Mapper_Talked(npc);
@@ -497,7 +933,9 @@ static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, Ge
                 if (npc_id != 0) {
                     // The list asks to talk to the NPCs that aren't hostile.
                     bool needed = !talked && GenPop_U32(agent->create, 11) == MAPPER_TEAM_NONCOMBATANT;
-                    Mapper_AddAction(map, needed, "Talked to NPC %u%s", npc_id, talked ? " again" : "");
+                    char label[160];
+                    Mapper_NpcKeyLabel(map, map->talking_to, label, sizeof(label));
+                    Mapper_AddAction(map, needed, "Talked to %s%s", label, talked ? " again" : "");
                 }
                 // The player walks up to the NPC.
                 if (agent != NULL && !map->live_pos) {
@@ -508,6 +946,7 @@ static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, Ge
         } else if (header == 59) { // SEND_DIALOG
             Mapper_FinishDialog(map);
             map->last_pick = GenPop_U32(v, 0);
+            Mapper_StartEffects(map, MapperEffect_Dialog, map->talking_to, map->last_pick, NULL);
             if (map->talking_to >= 0) {
                 MapperNpc *npc = Mapper_Npc(map, map->talking_to);
                 bool needed = Mapper_IsUnpickedChoice(npc, map->last_pick);
@@ -516,28 +955,59 @@ static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, Ge
                 if (stbds_arrlenu(npc->picked) != before) {
                     ++map->npc_changes;
                 }
-                Mapper_AddAction(map, needed, "Picked dialog choice 0x%X of NPC %u%s", map->last_pick,
-                    Mapper_NpcId(map, map->talking_to), stbds_arrlenu(npc->picked) != before ? "" : " again");
+                char label[160];
+                Mapper_NpcKeyLabel(map, map->talking_to, label, sizeof(label));
+                Mapper_AddAction(map, needed, "Picked dialog choice 0x%X of %s%s", map->last_pick,
+                    label, stbds_arrlenu(npc->picked) != before ? "" : " again");
             }
+        } else if (header == 81) { // INTERACT_GADGET
+            Mapper_FinishDialog(map);
+            map->talking_to = GenPop_AgentKey(pop, GenPop_Int(v, 0));
+            map->last_pick = 0;
+            Mapper_StartEffects(map, MapperEffect_Gadget, map->talking_to, 0, NULL);
+            GenPopAgent *agent = map->talking_to >= 0 ? GenPop_FindAgent(pop, map->talking_to) : NULL;
+            if (agent != NULL) {
+                MapperNpc *npc = Mapper_Npc(map, map->talking_to);
+                if (!npc->interacted) {
+                    npc->interacted = true;
+                    ++map->npc_changes;
+                    Mapper_AddAction(map, false, "Used gadget %u", GEN_POP_KEY_ID(map->talking_to));
+                }
+                MapperWorld_OpenGadget(&map->world, map->talking_to, GenPop_AgentPos(agent).v2, map->time_ms);
+            }
+        } else if (header == 83) { // OPEN_CHEST
+            int64_t key = map->world.chest_key >= 0 ? map->world.chest_key : map->talking_to;
+            Mapper_StartEffects(map, MapperEffect_Gadget, key, 0, NULL);
+            if (key >= 0) {
+                ++Mapper_Npc(map, key)->opened;
+                ++map->npc_changes;
+                map->world.chest_ms = map->time_ms;
+                Mapper_AddAction(map, false, "Opened chest %u", GEN_POP_KEY_ID(key));
+            }
+        } else if (header == 76) { // REQUEST_QUOTE
+            Mapper_StartEffects(map, MapperEffect_Quote, map->open_npc, 0, v);
+        } else if (header == 77) { // TRANSACT_ITEMS
+            Mapper_StartEffects(map, MapperEffect_Trade, map->open_npc, 0, v);
         } else if ((header == 61 || header == 62) && !map->live_pos) { // the player moves
             map->player_pos = GenPop_Vec2(GenPop_Field(v, 0));
             map->has_player_pos = true;
+        } else if (Mapper_IsAction(header)) {
+            Mapper_CommitEffects(map);
         }
         return;
     }
 
+    Mapper_EffectMsg(map, header, v);
     if (header == 380) { // INSTANCE_LOAD_HEAD
         Mapper_NewInstance(map);
     } else if (header == 406 && !map->live_pos) { // INSTANCE_LOAD_SPAWN_POINT
         map->player_pos = GenPop_Vec2(GenPop_Field(v, 1));
         map->has_player_pos = true;
     } else if (header == 128) { // DIALOG_BODY
-        Mapper_FinishDialog(map);
-        map->has_draft = true;
-        map->draft_npc = map->talking_to;
-        map->draft.after = map->last_pick;
-        map->draft.body = Mapper_CopyText(GenPop_Field(v, 0), &map->draft.n_body);
-    } else if (header == 129) { // DIALOG_SENDER
+        Mapper_StartDialog(map, false, GenPop_Field(v, 0));
+    } else if (header == 267) { // SIGNPOST_BODY
+        Mapper_StartDialog(map, true, GenPop_Field(v, 0));
+    } else if (header == 129 || header == 268) { // DIALOG_SENDER, SIGNPOST_SENDER
         int64_t key = GenPop_AgentKey(pop, GenPop_Int(v, 0));
         if (map->has_draft) {
             map->draft_npc = key;
@@ -545,7 +1015,7 @@ static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, Ge
         if (key >= 0) {
             map->talking_to = key;
         }
-    } else if (header == 126) { // DIALOG_BUTTON
+    } else if (header == 126 || header == 266) { // DIALOG_BUTTON, SIGNPOST_BUTTON
         if (map->has_draft) {
             MapperButton button = {0};
             button.icon = GenPop_U32(v, 0);
@@ -580,16 +1050,18 @@ static void Mapper_FeedNpcs(MapperMap *map, bool from_client, int64_t header, Ge
     } else if (header == 205) { // TRADER_WINDOW_OPEN
         Mapper_OpenWindow(map, GenPop_U32(v, 0), true);
     } else if (header == 159) { // AGENT_PROPERTY_UPDATE_INT
-        if (GenPop_FieldIs(v, 0, MAPPER_PROP_APPLY_MARKER)) {
+        bool apply = GenPop_FieldIs(v, 0, MAPPER_PROP_APPLY_MARKER);
+        if (apply || GenPop_FieldIs(v, 0, AgentProperty_RemoveMarker)) {
             int64_t key = GenPop_AgentKey(pop, GenPop_Int(v, 1));
             if (key >= 0) {
-                MapperNpc *npc = Mapper_Npc(map, key);
-                if (!npc->has_marker) {
-                    npc->has_marker = true;
-                    npc->marker = GenPop_U32(v, 2);
-                    ++map->npc_changes;
-                }
+                Mapper_AddMarker(map, key, apply ? (int64_t)GenPop_U32(v, 2) : -1);
             }
+        }
+    } else if (header == 95 || header == 165 || header == 158) {
+        // CHAT_MESSAGE_NPC, AGENT_UPDATE_SPEECH_BUBBLE, AGENT_DISPLAY_DIALOG
+        int64_t key = GenPop_AgentKey(pop, GenPop_Int(v, 0));
+        if (key >= 0) {
+            Mapper_AddSpeech(map, key, header, v);
         }
     } else if (header == 33) { // WORLD_REMOVE_AGENT
         Mapper_FinishDialog(map);
@@ -609,7 +1081,13 @@ static void Mapper_FeedCinematics(MapperMap *map, const JsonValue *msg, const ch
         return;
     }
     bool is_new = MapperCin_IsNew(&map->cins, cin);
-    if (cin->skipped) {
+    size_t first = MapperCin_GroupOf(&map->cins, (size_t)(cin - map->cins.done));
+    if (cin->skipped && !MapperCin_Best(&map->cins, first)->skipped) {
+        // Seen again (a replay from a dialog for example) and skipped. The
+        // recording watched to the end is kept.
+        Mapper_AddAction(map, false, "Skipped a cinematic that was already recorded to its end (%s)",
+            cin->trigger.kind);
+    } else if (cin->skipped) {
         Mapper_AddAction(map, false, "Recorded a cinematic that was skipped (%s). Watch it to the end to get all of it.",
             cin->trigger.kind);
     } else {
@@ -619,9 +1097,112 @@ static void Mapper_FeedCinematics(MapperMap *map, const JsonValue *msg, const ch
     }
 }
 
+// The mobs, the world and the quests. Runs before the collector reads the
+// message like Mapper_FeedNpcs.
+static void Mapper_FeedRecorders(MapperMap *map, bool from_client, int64_t header, GenPopFields *v)
+{
+    MapperSkills_Feed(&map->skills, from_client, header, v, map->pop.player_agent);
+    if (from_client) {
+        return;
+    }
+    GenPopCollector *pop = &map->pop;
+    MapperMobContext ctx = {0};
+    ctx.pop = pop;
+    ctx.visit = map->visits;
+    ctx.time_ms = map->time_ms;
+    ctx.ms_after_load = pop->load_finish_ms >= 0 && map->time_ms >= 0 ? map->time_ms - pop->load_finish_ms : -1;
+    ctx.has_player_pos = map->has_player_pos;
+    ctx.player_pos = map->player_pos;
+    if (pop->in_map) {
+        MapperMobs_Feed(&map->mobs, &ctx, header, v);
+        MapperWorld_Feed(&map->world, header, v);
+        // An item on the ground: the drop of an NPC, what came out of a chest
+        // or an item that lies there.
+        if (header == 32 && GenPop_FieldIs(v, 2, GEN_POP_AGENT_TYPE_ITEM) && !pop->in_cinematic &&
+            !MapperMobs_OnItemAgent(&map->mobs, &ctx, v)) {
+            MapperWorld_OnItemAgent(&map->world, pop, map->time_ms, ctx.ms_after_load, v);
+        }
+    }
+    MapperQuests_Feed(&map->quests, header, v);
+}
+
+// Where the player is according to a `player_pos` line.
+static void Mapper_SetPlayerPos(MapperMap *map, float x, float y);
+
+// A line with `"hook":"mapper"` or `"hook":"player_pos"`.
+static void Mapper_FeedOwnLine(MapperMap *map, const JsonValue *msg)
+{
+    if (Json_StrEq(Json_Get(msg, "hook"), "player_pos")) {
+        const JsonValue *x = Json_Get(msg, "x"), *y = Json_Get(msg, "y");
+        if (GenPop_IsNumber(x) && GenPop_IsNumber(y)) {
+            Mapper_SetPlayerPos(map, GenPop_ToFloat(x), GenPop_ToFloat(y));
+        }
+    } else if (Json_StrEq(Json_Get(msg, "name"), "map_exit")) {
+        MapperWorld_FeedExit(&map->world, msg);
+    }
+}
+
 // Reads one line of the trace into `map`. Returns false when the line isn't a
 // valid message.
+static bool Mapper_StartsWithNoCase(const char *text, const char *prefix)
+{
+    for (; *prefix != 0; ++text, ++prefix) {
+        char left = 'A' <= *text && *text <= 'Z' ? (char)(*text - 'A' + 'a') : *text;
+        char right = 'A' <= *prefix && *prefix <= 'Z' ? (char)(*prefix - 'A' + 'a') : *prefix;
+        if (left != right) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// `line` with the character's name replaced by MAPPER_PLAYER_NAME where it's a
+// whole string or the text an encoded string holds as it is (between \u0107
+// and \u0001) or NULL when it isn't there. The files the mapper writes are
+// meant to be shared so they don't keep the name. The archive does.
+static char* Mapper_HideName(const char *name, const char *line, size_t len, size_t *out_len)
+{
+    size_t name_len = strlen(name);
+    char *out = NULL;
+    size_t start = 0;
+    for (size_t idx = 0; name_len != 0 && idx + name_len <= len; ++idx) {
+        if (memcmp(line + idx, name, name_len) != 0) {
+            continue;
+        }
+        size_t end = idx + name_len;
+        bool before = (idx >= 1 && line[idx - 1] == '"') ||
+            (idx >= 6 && Mapper_StartsWithNoCase(line + idx - 6, "\\u0107"));
+        bool after = (end < len && line[end] == '"') ||
+            (end + 6 <= len && Mapper_StartsWithNoCase(line + end, "\\u0001"));
+        if (!before || !after) {
+            continue;
+        }
+        Json_Appendf(&out, "%.*s%s", (int)(idx - start), line + start, MAPPER_PLAYER_NAME);
+        start = end;
+        idx = end - 1;
+    }
+    if (out == NULL) {
+        return NULL;
+    }
+    Json_Appendf(&out, "%.*s", (int)(len - start), line + start);
+    *out_len = stbds_arrlenu(out);
+    char *result = Mapper_StrDup(out, *out_len);
+    stbds_arrfree(out);
+    return result;
+}
+
+static bool Mapper_FeedLineAsIs(MapperMap *map, const char *line, size_t len);
+
 static bool Mapper_FeedLine(MapperMap *map, const char *line, size_t len)
+{
+    size_t hidden_len = 0;
+    char *hidden = map->player_name != NULL ? Mapper_HideName(map->player_name, line, len, &hidden_len) : NULL;
+    bool ok = hidden != NULL ? Mapper_FeedLineAsIs(map, hidden, hidden_len) : Mapper_FeedLineAsIs(map, line, len);
+    free(hidden);
+    return ok;
+}
+
+static bool Mapper_FeedLineAsIs(MapperMap *map, const char *line, size_t len)
 {
     JsonArena arena;
     JsonValue msg;
@@ -635,6 +1216,18 @@ static bool Mapper_FeedLine(MapperMap *map, const char *line, size_t len)
         ++map->bad_lines;
         return false;
     }
+    map->time_ms = GenPop_ParseTime(Json_Get(&msg, "time"), NULL, 0);
+
+    jmp_buf jump;
+    jmp_buf *saved = gen_pop.jump;
+    gen_pop.jump = &jump;
+    if (Json_StrEq(Json_Get(&msg, "hook"), "player_pos") || Json_StrEq(Json_Get(&msg, "hook"), "mapper")) {
+        if (setjmp(jump) == 0) {
+            Mapper_FeedOwnLine(map, &msg);
+        } else {
+            ++map->bad_lines;
+        }
+    }
 
     bool from_client = Json_StrEq(Json_Get(&msg, "hook"), "send");
     JsonValue *header = Json_Get(&msg, "header");
@@ -645,6 +1238,7 @@ static bool Mapper_FeedLine(MapperMap *map, const char *line, size_t len)
         v.n = fields->count;
         v.v = JsonArena_Alloc(&arena, v.n * sizeof(*v.v) + 1);
         if (v.v == NULL) {
+            gen_pop.jump = saved;
             JsonArena_Free(&arena);
             ++map->bad_lines;
             return false;
@@ -653,11 +1247,22 @@ static bool Mapper_FeedLine(MapperMap *map, const char *line, size_t len)
             v.v[idx] = Json_Get(&fields->items[idx], "v");
         }
         int64_t id = header->is_int ? header->i : (int64_t)header->d;
+        if (!from_client && id == 381 && v.n >= 1 && v.v[0] != NULL && v.v[0]->type == JsonType_String &&
+            v.v[0]->len != 0) { // INSTANCE_LOAD_PLAYER_NAME
+            char *name = NULL;
+            Json_WriteString(&name, v.v[0]->str, v.v[0]->len);
+            // Without the quotes. The message of a later instance of the same
+            // character was already hidden by Mapper_FeedLine: the name it
+            // holds is MAPPER_PLAYER_NAME and the one kept stays.
+            size_t name_len = stbds_arrlenu(name) - 2;
+            if (name_len != strlen(MAPPER_PLAYER_NAME) || memcmp(name + 1, MAPPER_PLAYER_NAME, name_len) != 0) {
+                free(map->player_name);
+                map->player_name = Mapper_StrDup(name + 1, name_len);
+            }
+            stbds_arrfree(name);
+        }
         // Each one on its own so a message one of them can't read still
-        // reaches the other.
-        jmp_buf jump;
-        jmp_buf *saved = gen_pop.jump;
-        gen_pop.jump = &jump;
+        // reaches the others.
         if (setjmp(jump) == 0) {
             Mapper_FeedCinematics(map, &msg, line, len, from_client, id, &v);
         } else {
@@ -668,8 +1273,13 @@ static bool Mapper_FeedLine(MapperMap *map, const char *line, size_t len)
         } else {
             ++map->bad_lines;
         }
-        gen_pop.jump = saved;
+        if (setjmp(jump) == 0) {
+            Mapper_FeedRecorders(map, from_client, id, &v);
+        } else {
+            ++map->bad_lines;
+        }
     }
+    gen_pop.jump = saved;
 
     // The list asks to travel to the map again until both came.
     bool had_load = map->pop.trace.has_manifest && map->pop.trace.spawn_point != NULL;
@@ -695,7 +1305,8 @@ static void Mapper_SetPlayerPos(MapperMap *map, float x, float y)
 
 static uint64_t Mapper_Changes(const MapperMap *map)
 {
-    return map->pop.changes + map->npc_changes + map->cins.changes;
+    return map->pop.changes + map->npc_changes + map->cins.changes + map->quests.changes + map->skills.changes +
+        map->mobs.changes + map->world.changes;
 }
 
 // ---------------------------------------------------------------------------
@@ -784,6 +1395,8 @@ static void Mapper_WriteManifest(MapperMap *map, char **out, void ***allocs)
     if (map->base != NULL) {
         manifest.config = map->base->config;
         memcpy(manifest.name, map->base->name, sizeof(manifest.name));
+        // The story is written by hand (see GmStory.h).
+        manifest.story_json = map->base->story_json;
     } else {
         // A map that isn't in GmMaps.h yet keeps its id too.
         manifest.config.map_id = (MapId)map->map_id;
@@ -802,39 +1415,13 @@ static void Mapper_WriteManifest(MapperMap *map, char **out, void ***allocs)
     GmMapManifest_Write(out, &manifest);
 }
 
-static void Mapper_WriteItem(char **out, GenPopTrace *trace, int64_t key, void ***allocs)
-{
-    GenPopFields *v = stbds_hmget(trace->items, key);
-    if (v == NULL) {
-        Json_Appendf(out, "{\"id\": %u, \"missing\": true}", GEN_POP_KEY_ID(key));
-        return;
-    }
-    gen_pop.allocs = allocs;
-    GmMapItem item;
-    GenPop_FillItem(trace, key, v, &item);
-    gen_pop.allocs = NULL;
-    Json_Appendf(out, "{\"file_id\": %u, \"item_type\": %u, \"dye_tint\": %u, \"dye_colors\": %u, "
-        "\"materials\": %u, \"unk1\": %u, \"flags\": \"0x%08X\", \"value\": %u, \"model_id\": %u, \"quantity\": %u",
-        item.file_id, (unsigned)item.item_type, (unsigned)item.dye_tint, (unsigned)item.dye_colors,
-        (unsigned)item.materials, (unsigned)item.unk1, item.flags, item.value, item.model_id, item.quantity);
-    if (item.has_profession) {
-        Json_Appendf(out, ", \"profession\": %u", (unsigned)item.profession);
-    }
-    Json_Appendf(out, ", \"name\": ");
-    GmManifest_WriteText(out, item.name, item.n_name);
-    if (item.n_modifiers != 0) {
-        Json_Appendf(out, ", \"modifiers\": [");
-        for (uint32_t idx = 0; idx < item.n_modifiers; ++idx) {
-            Json_Appendf(out, "%s\"0x%08X\"", idx ? ", " : "", item.modifiers[idx]);
-        }
-        stbds_arrput(*out, ']');
-    }
-    stbds_arrput(*out, '}');
-}
-
 static void Mapper_WriteDialog(char **out, const MapperDialog *dialog, bool first)
 {
-    Json_Appendf(out, "%s\n        {\"after\": \"0x%08X\", \"body\": ", first ? "" : ",", dialog->after);
+    Json_Appendf(out, "%s\n        {\"after\": \"0x%08X\", ", first ? "" : ",", dialog->after);
+    if (dialog->signpost) {
+        Json_Appendf(out, "\"signpost\": true, ");
+    }
+    Json_Appendf(out, "\"body\": ");
     GmManifest_WriteText(out, dialog->body, dialog->n_body);
     Json_Appendf(out, ", \"buttons\": [");
     for (size_t idx = 0; idx < stbds_arrlenu(dialog->buttons); ++idx) {
@@ -843,6 +1430,18 @@ static void Mapper_WriteDialog(char **out, const MapperDialog *dialog, bool firs
             idx ? ", " : "", button->icon, button->dialog_id, button->skill_id);
         GmManifest_WriteText(out, button->label, button->n_label);
         stbds_arrput(*out, '}');
+    }
+    Json_Appendf(out, "],\n          \"quest_logs\": [");
+    const MapperQuest *const *logs = (const MapperQuest *const *)dialog->logs;
+    size_t n_logs = stbds_arrlenu(dialog->logs);
+    // A dialog being received only has the log it's received with.
+    if (n_logs == 0 && dialog->draft_log != NULL) {
+        logs = (const MapperQuest *const *)&dialog->draft_log;
+        n_logs = 1;
+    }
+    for (size_t idx = 0; idx < n_logs; ++idx) {
+        Json_Appendf(out, "%s", idx ? ", " : "");
+        Mapper_WriteQuests(out, logs[idx]);
     }
     Json_Appendf(out, "]}");
 }
@@ -853,60 +1452,133 @@ static int Mapper_CompareKeys(const void *left, const void *right)
     return (a > b) - (a < b);
 }
 
-// `<map id>.npcs.json`: every NPC that showed a dialog, a quest marker or a
-// merchant or weaponsmith window. The strings are encoded like in the manifest. `after` is
-// the dialog id the player picked to get the dialog (0 when talking to the
-// NPC). `picked` holds the dialog ids the player picked. Items are written
-// with the keys of the manifest's items.
+// The keys of the NPCs (or the gadgets when `gadgets`) of `map->npcs` that have
+// something to write, sorted.
+static int64_t* Mapper_NpcKeys(MapperMap *map, bool gadgets)
+{
+    int64_t *keys = NULL;
+    for (size_t idx = 0; idx < stbds_hmlenu(map->npcs); ++idx) {
+        int64_t key = map->npcs[idx].key;
+        GenPopAgent *agent = GenPop_FindAgent(&map->pop, key);
+        if (agent == NULL) {
+            continue;
+        }
+        uint32_t base = GenPop_U32(agent->create, 1) >> 28;
+        bool npc = base == GEN_POP_NPC_BASE;
+        // Players (their own speech for example) are neither.
+        if (npc == gadgets || base == GEN_POP_PLAYER_BASE) {
+            continue;
+        }
+        const MapperNpc *rec = &map->npcs[idx].value;
+        bool draft = map->has_draft && map->draft_npc == key;
+        if (stbds_arrlenu(rec->dialogs) != 0 || draft || rec->has_marker || rec->merchant || rec->weaponsmith ||
+            stbds_arrlenu(rec->speech) != 0 || stbds_arrlenu(rec->talks) != 0 || stbds_arrlenu(rec->choices) != 0 ||
+            stbds_arrlenu(rec->quotes) != 0 || stbds_arrlenu(rec->trades) != 0 || stbds_arrlenu(rec->markers) != 0 ||
+            rec->opened != 0 || (gadgets && rec->interacted)) {
+            stbds_arrput(keys, key);
+        }
+    }
+    if (stbds_arrlenu(keys) > 1) {
+        qsort(keys, stbds_arrlenu(keys), sizeof(*keys), Mapper_CompareKeys);
+    }
+    return keys;
+}
+
+// What an NPC or a gadget showed and what the player's actions with it
+// caused: the members both files have.
+static void Mapper_WriteInteractions(MapperMap *map, char **out, int64_t key, const MapperNpc *npc)
+{
+    bool draft = map->has_draft && map->draft_npc == key && !Mapper_HasDialog(npc, &map->draft);
+    if (stbds_arrlenu(npc->dialogs) != 0 || draft) {
+        Json_Appendf(out, ",\n      \"dialogs\": [");
+        for (size_t jdx = 0; jdx < stbds_arrlenu(npc->dialogs); ++jdx) {
+            Mapper_WriteDialog(out, &npc->dialogs[jdx], jdx == 0);
+        }
+        if (draft) {
+            Mapper_WriteDialog(out, &map->draft, stbds_arrlenu(npc->dialogs) == 0);
+        }
+        Json_Appendf(out, "\n      ]");
+    }
+    if (stbds_arrlenu(npc->picked) != 0) {
+        Json_Appendf(out, ",\n      \"picked\": [");
+        for (size_t jdx = 0; jdx < stbds_arrlenu(npc->picked); ++jdx) {
+            Json_Appendf(out, "%s\"0x%08X\"", jdx ? ", " : "", npc->picked[jdx]);
+        }
+        stbds_arrput(*out, ']');
+    }
+    if (stbds_arrlenu(npc->talks) != 0) {
+        Json_Appendf(out, ",\n      \"on_talk\": ");
+        Mapper_WriteOutcomes(out, npc->talks, "      ");
+    }
+    if (stbds_arrlenu(npc->choices) != 0) {
+        Json_Appendf(out, ",\n      \"choices\": [");
+        for (size_t jdx = 0; jdx < stbds_arrlenu(npc->choices); ++jdx) {
+            Json_Appendf(out, "%s\n        {\"dialog_id\": \"0x%08X\", \"outcomes\": ", jdx ? "," : "", npc->choices[jdx].dialog_id);
+            Mapper_WriteOutcomes(out, npc->choices[jdx].outcomes, "        ");
+            stbds_arrput(*out, '}');
+        }
+        Json_Appendf(out, "\n      ]");
+    }
+}
+
+// `<map id>.npcs.json`: every NPC that showed a dialog, a quest marker, a
+// merchant or weaponsmith window, said something or whose dialog choices did
+// something. The strings are encoded like in the manifest. `after` is the
+// dialog id the player picked to get the dialog (0 when talking to the NPC).
+// `quest_logs` holds the quest logs the dialog was seen with. `picked` holds
+// the dialog ids the player picked. `on_talk` and `choices` hold what the
+// server sent back after talking to it and after each choice. Items are
+// written with the keys of the manifest's items.
 static void Mapper_WriteNpcs(MapperMap *map, char **out, void ***allocs)
 {
     GenPopCollector *pop = &map->pop;
-    int64_t *keys = NULL;
-    for (size_t idx = 0; idx < stbds_hmlenu(map->npcs); ++idx) {
-        const MapperNpc *npc = &map->npcs[idx].value;
-        bool draft = map->has_draft && map->draft_npc == map->npcs[idx].key;
-        if (stbds_arrlenu(npc->dialogs) != 0 || draft || npc->has_marker || npc->merchant || npc->weaponsmith) {
-            stbds_arrput(keys, map->npcs[idx].key);
-        }
-    }
-    if (stbds_arrlenu(keys) != 0) {
-        qsort(keys, stbds_arrlenu(keys), sizeof(*keys), Mapper_CompareKeys);
-    }
+    int64_t *keys = Mapper_NpcKeys(map, false);
 
-    Json_Appendf(out, "{\n  \"format\": 1,\n  \"map_id\": %u,\n  \"npcs\": [", (unsigned)map->map_id);
+    Json_Appendf(out, "{\n  \"format\": 2,\n  \"map_id\": %u,\n  \"npcs\": [", (unsigned)map->map_id);
     size_t written = 0;
     for (size_t idx = 0; idx < stbds_arrlenu(keys); ++idx) {
         const MapperNpc *npc = Mapper_FindNpc(map, keys[idx]);
         GenPopAgent *agent = GenPop_FindAgent(pop, keys[idx]);
-        if (agent == NULL) {
-            continue;
-        }
         uint32_t model_id = GenPop_U32(agent->create, 1);
         GmPos pos = GenPop_AgentPos(agent);
-        Json_Appendf(out, "%s\n    {\"npc_id\": %u, \"model_id\": \"0x%08X\", \"position\": ",
-            written++ ? "," : "", model_id & 0x0FFFFFFF, model_id);
+        Json_Appendf(out, "%s\n    {\"npc_id\": %u", written++ ? "," : "", model_id & 0x0FFFFFFF);
+        char *name = Mapper_AgentName(&pop->trace, agent);
+        if (name != NULL) {
+            Json_Appendf(out, ", \"name_text\": ");
+            MapperText_AppendJsonString(out, name);
+            free(name);
+        }
+        Json_Appendf(out, ", \"model_id\": \"0x%08X\", \"position\": ", model_id);
         GmManifest_WritePos(out, pos);
         if (npc->has_marker) {
             Json_Appendf(out, ", \"quest_marker\": %u", npc->marker);
         }
-        bool draft = map->has_draft && map->draft_npc == keys[idx] && !Mapper_HasDialog(npc, &map->draft);
-        if (stbds_arrlenu(npc->dialogs) != 0 || draft) {
-            Json_Appendf(out, ",\n      \"dialogs\": [");
-            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->dialogs); ++jdx) {
-                Mapper_WriteDialog(out, &npc->dialogs[jdx], jdx == 0);
-            }
-            if (draft) {
-                Mapper_WriteDialog(out, &map->draft, stbds_arrlenu(npc->dialogs) == 0);
-            }
-            Json_Appendf(out, "\n      ]");
-        }
-        if (stbds_arrlenu(npc->picked) != 0) {
-            Json_Appendf(out, ",\n      \"picked\": [");
-            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->picked); ++jdx) {
-                Json_Appendf(out, "%s\"0x%08X\"", jdx ? ", " : "", npc->picked[jdx]);
+        if (stbds_arrlenu(npc->markers) != 0) {
+            Json_Appendf(out, ",\n      \"marker_changes\": [");
+            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->markers); ++jdx) {
+                const MapperMarkerChange *change = &npc->markers[jdx];
+                Json_Appendf(out, "%s{\"marker\": ", jdx ? ", " : "");
+                if (change->marker >= 0) {
+                    Json_Appendf(out, "%" PRId64, change->marker);
+                } else {
+                    Json_Appendf(out, "null");
+                }
+                Json_Appendf(out, ", \"after_dialog\": \"0x%08X\", \"quests\": ", change->after_dialog);
+                Mapper_WriteQuests(out, change->quests);
+                stbds_arrput(*out, '}');
             }
             stbds_arrput(*out, ']');
         }
+        if (stbds_arrlenu(npc->speech) != 0) {
+            Json_Appendf(out, ",\n      \"speech\": [");
+            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->speech); ++jdx) {
+                const MapperSeenMsg *speech = &npc->speech[jdx];
+                Json_Appendf(out, "%s\n        {\"name\": \"%s\", \"seen\": %u, \"fields\": %s}", jdx ? "," : "",
+                    Mapper_MsgName(false, speech->header), speech->seen, speech->fields);
+            }
+            Json_Appendf(out, "\n      ]");
+        }
+        Mapper_WriteInteractions(map, out, keys[idx], npc);
         if (npc->weaponsmith) {
             Json_Appendf(out, ",\n      \"weaponsmith\": {\"fee\": %u}", npc->customize_fee);
         }
@@ -928,35 +1600,124 @@ static void Mapper_WriteNpcs(MapperMap *map, char **out, void ***allocs)
             }
             stbds_arrput(*out, '}');
         }
+        if (stbds_arrlenu(npc->quotes) != 0) {
+            Json_Appendf(out, ",\n      \"quotes\": [");
+            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->quotes); ++jdx) {
+                const MapperQuote *quote = &npc->quotes[jdx];
+                Json_Appendf(out, "%s\n        {\"price\": %u, \"seen\": %u, \"request\": %s, \"item\": %s}", jdx ? "," : "",
+                    quote->price, quote->seen, quote->request, quote->item != NULL ? quote->item : "null");
+            }
+            Json_Appendf(out, "\n      ]");
+        }
+        if (stbds_arrlenu(npc->trades) != 0) {
+            Json_Appendf(out, ",\n      \"trades\": [");
+            for (size_t jdx = 0; jdx < stbds_arrlenu(npc->trades); ++jdx) {
+                Json_Appendf(out, "%s\n        {\"request\": %s, \"messages\": ", jdx ? "," : "", npc->trades[jdx].request);
+                Mapper_WriteMsgs(out, npc->trades[jdx].msgs, "        ");
+                stbds_arrput(*out, '}');
+            }
+            Json_Appendf(out, "\n      ]");
+        }
         stbds_arrput(*out, '}');
     }
     Json_Appendf(out, "%s]\n}\n", written ? "\n  " : "");
     stbds_arrfree(keys);
 }
 
-static void Mapper_FreeAllocs(void ***allocs)
+// `<map id>.world.json`. See the top of the file and MapperWorld.c.
+static void Mapper_WriteWorld(MapperMap *map, char **out)
 {
-    for (size_t idx = 0; idx < stbds_arrlenu(*allocs); ++idx) {
-        free((*allocs)[idx]);
+    GenPopTrace *trace = &map->pop.trace;
+    Json_Appendf(out, "{\n  \"format\": 1,\n  \"map_id\": %u,\n  \"spawn_points\": [", (unsigned)map->map_id);
+    for (size_t idx = 0; idx < stbds_arrlenu(trace->spawn_points); ++idx) {
+        const GenPopSpawn *spawn = &trace->spawn_points[idx];
+        GmPos pos = {0};
+        pos.v2 = GenPop_Vec2(GenPop_Field(spawn->fields, 1));
+        pos.plane = (uint16_t)GenPop_Int(spawn->fields, 2);
+        Json_Appendf(out, "%s\n    {\"from_map_id\": %u, \"map_file_id\": %u, \"pos\": ", idx ? "," : "",
+            spawn->from_map_id, GenPop_U32(spawn->fields, 0));
+        GmManifest_WritePos(out, pos);
+        Json_Appendf(out, ", \"heading\": %u", GenPop_U32(spawn->fields, 3));
+        if (spawn->fields->n > 4 && GenPop_IsNumber(spawn->fields->v[4])) {
+            Json_Appendf(out, ", \"cinematic_flag\": %u", GenPop_U32(spawn->fields, 4));
+        }
+        Json_Appendf(out, ", \"seen\": %u}", spawn->seen);
     }
-    stbds_arrfree(*allocs);
+    Json_Appendf(out, "%s]", stbds_arrlenu(trace->spawn_points) ? "\n  " : "");
+    MapperWorld_Write(out, &map->world);
+
+    Json_Appendf(out, ",\n  \"map_object_changes\": [");
+    for (size_t idx = 0; idx < stbds_arrlenu(trace->object_changes); ++idx) {
+        const GenPopObjectChange *change = &trace->object_changes[idx];
+        char *fields = Mapper_FieldsJson(change->fields);
+        Json_Appendf(out, "%s\n    {\"name\": \"%s\", \"header\": %u, \"visit\": %" PRId64 ", \"ms_after_load\": %" PRId64 ", \"fields\": %s}",
+            idx ? "," : "", Mapper_MsgName(false, change->header), (unsigned)change->header, change->instance,
+            change->ms_after_load, fields);
+        free(fields);
+    }
+    Json_Appendf(out, "%s],\n  \"gadgets\": [", stbds_arrlenu(trace->object_changes) ? "\n  " : "");
+
+    // The gadgets the player used and the chests with what came out of them.
+    int64_t *keys = Mapper_NpcKeys(map, true);
+    for (size_t idx = 0; idx < stbds_arrlenu(map->world.chests); ++idx) {
+        bool found = false;
+        for (size_t jdx = 0; jdx < stbds_arrlenu(keys) && !found; ++jdx) {
+            found = keys[jdx] == map->world.chests[idx].key;
+        }
+        if (!found && GenPop_FindAgent(&map->pop, map->world.chests[idx].key) != NULL) {
+            stbds_arrput(keys, map->world.chests[idx].key);
+        }
+    }
+    for (size_t idx = 0; idx < stbds_arrlenu(keys); ++idx) {
+        GenPopAgent *agent = GenPop_FindAgent(&map->pop, keys[idx]);
+        const MapperNpc *npc = Mapper_FindNpc(map, keys[idx]);
+        Json_Appendf(out, "%s\n    {\"model_id\": \"0x%08X\", \"agent_type\": %u, \"position\": ", idx ? "," : "",
+            GenPop_U32(agent->create, 1), GenPop_U32(agent->create, 2));
+        GmManifest_WritePos(out, GenPop_AgentPos(agent));
+        if (npc != NULL) {
+            Json_Appendf(out, ", \"used\": %s, \"opened\": %u", npc->interacted ? "true" : "false", npc->opened);
+            Mapper_WriteInteractions(map, out, keys[idx], npc);
+        }
+        for (size_t jdx = 0; jdx < stbds_arrlenu(map->world.chests); ++jdx) {
+            if (map->world.chests[jdx].key == keys[idx]) {
+                Json_Appendf(out, ",\n      \"drops\": ");
+                MapperWorld_WriteDrops(out, map->world.chests[jdx].drops, "      ");
+            }
+        }
+        stbds_arrput(*out, '}');
+    }
+    Json_Appendf(out, "%s]\n}\n", stbds_arrlenu(keys) ? "\n  " : "");
+    stbds_arrfree(keys);
 }
 
-// Writes the manifest and the NPCs of `map`. Returns non-zero with the reason
-// in `map->error`.
+// Writes `<map id><suffix>`. Returns non-zero with the reason in `map->error`.
+static int Mapper_SaveFile(MapperMap *map, const char *dir, const char *suffix, char **out)
+{
+    char path[1024];
+    Mapper_MapPath(dir, map->map_id, suffix, path, sizeof(path));
+    if (Mapper_WriteFile(path, *out, stbds_arrlenu(*out)) != 0) {
+        stbsp_snprintf(map->error, sizeof(map->error), "Couldn't write '%s'", path);
+        stbds_arrsetlen(*out, 0);
+        return ERR_UNSUCCESSFUL;
+    }
+    stbds_arrsetlen(*out, 0);
+    return 0;
+}
+
+// Writes the files of `map` (see the top of the file). Returns non-zero with
+// the reason in `map->error`.
 static int Mapper_SaveMap(MapperMap *map, const char *dir, uint64_t now_ms)
 {
-    if (map->trace != NULL) {
-        fflush(map->trace);
+    map->error[0] = 0;
+    if (MapperArchive_Flush(&map->archive) != 0) {
+        stbsp_snprintf(map->error, sizeof(map->error), "Couldn't add the messages to '%s'", map->archive.path);
     }
     if (map->base_invalid) {
         return ERR_UNSUCCESSFUL;
     }
-    map->error[0] = 0;
 
     void **allocs = NULL;
     char *out = NULL;
-    char path[1024];
     jmp_buf jump;
     jmp_buf *saved = gen_pop.jump;
     gen_pop.jump = &jump;
@@ -969,28 +1730,35 @@ static int Mapper_SaveMap(MapperMap *map, const char *dir, uint64_t now_ms)
         return ERR_UNSUCCESSFUL;
     }
 
-    Mapper_WriteManifest(map, &out, &allocs);
     if (map->error[0] == 0) {
-        Mapper_MapPath(dir, map->map_id, ".json", path, sizeof(path));
-        if (Mapper_WriteFile(path, out, stbds_arrlenu(out)) != 0) {
-            stbsp_snprintf(map->error, sizeof(map->error), "Couldn't write '%s'", path);
-        }
+        Mapper_WriteManifest(map, &out, &allocs);
     }
-    stbds_arrsetlen(out, 0);
+    if (map->error[0] == 0) {
+        Mapper_SaveFile(map, dir, ".json", &out);
+    }
     if (map->error[0] == 0) {
         Mapper_WriteNpcs(map, &out, &allocs);
-        Mapper_MapPath(dir, map->map_id, ".npcs.json", path, sizeof(path));
-        if (Mapper_WriteFile(path, out, stbds_arrlenu(out)) != 0) {
-            stbsp_snprintf(map->error, sizeof(map->error), "Couldn't write '%s'", path);
-        }
+        Mapper_SaveFile(map, dir, ".npcs.json", &out);
     }
-    stbds_arrsetlen(out, 0);
+    if (map->error[0] == 0) {
+        Mapper_WriteWorld(map, &out);
+        Mapper_SaveFile(map, dir, ".world.json", &out);
+    }
+    if (map->error[0] == 0) {
+        MapperMobs_Write(&out, &map->mobs, &map->pop, map->map_id);
+        Mapper_SaveFile(map, dir, ".mobs.json", &out);
+    }
+    if (map->error[0] == 0 && stbds_arrlenu(map->quests.list) != 0) {
+        MapperQuests_Write(&out, &map->quests, map->map_id);
+        Mapper_SaveFile(map, dir, ".quests.json", &out);
+    }
+    if (map->error[0] == 0 && stbds_arrlenu(map->skills.list) != 0) {
+        MapperSkills_Write(&out, &map->skills, map->map_id);
+        Mapper_SaveFile(map, dir, ".skills.json", &out);
+    }
     if (map->error[0] == 0 && stbds_arrlenu(map->cins.done) != 0) {
         MapperCin_Write(&out, &map->cins, map->map_id);
-        Mapper_MapPath(dir, map->map_id, ".cinematics.json", path, sizeof(path));
-        if (Mapper_WriteFile(path, out, stbds_arrlenu(out)) != 0) {
-            stbsp_snprintf(map->error, sizeof(map->error), "Couldn't write '%s'", path);
-        }
+        Mapper_SaveFile(map, dir, ".cinematics.json", &out);
     }
     gen_pop.jump = saved;
     Mapper_FreeAllocs(&allocs);
@@ -1004,8 +1772,13 @@ static int Mapper_SaveMap(MapperMap *map, const char *dir, uint64_t now_ms)
     return 0;
 }
 
-// Reads `<map id>.jsonl` again and opens it to add the new messages unless
-// `read_only`.
+static void Mapper_FeedArchivedLine(const char *line, size_t len, void *param)
+{
+    Mapper_FeedLine(param, line, len);
+}
+
+// Reads what the archive has of `map_id` and opens its file of this session
+// (g_MapperSession) to add the new messages unless `read_only`.
 static MapperMap* Mapper_LoadMap(uint32_t map_id, const char *dir, bool read_only)
 {
     MapperMap *map = calloc(1, sizeof(*map));
@@ -1015,9 +1788,13 @@ static MapperMap* Mapper_LoadMap(uint32_t map_id, const char *dir, bool read_onl
     map->map_id = map_id;
     GenPop_Init(&map->pop, map_id);
     MapperCin_Init(&map->cins);
+    MapperWorld_Init(&map->world);
     map->draft_npc = -1;
     map->talking_to = -1;
     map->window_owner = -1;
+    map->open_npc = -1;
+    map->time_ms = -1;
+    map->pos_kept_ms = -1;
     Mapper_LoadBase(map, dir);
     if (map->base != NULL && map->base->name[0] != 0) {
         Mapper_DisplayName(map->base->name, map->name, sizeof(map->name));
@@ -1025,25 +1802,16 @@ static MapperMap* Mapper_LoadMap(uint32_t map_id, const char *dir, bool read_onl
         Mapper_MapName(map_id, map->name, sizeof(map->name));
     }
 
-    char path[1024];
-    Mapper_MapPath(dir, map_id, ".jsonl", path, sizeof(path));
-    FILE *file = fopen(path, "rb");
-    if (file != NULL) {
-        char *line = NULL;
-        size_t len;
-        while (GenPop_ReadLine(file, &line, &len)) {
-            Mapper_FeedLine(map, line, len);
-        }
-        stbds_arrfree(line);
-        fclose(file);
-    }
+    // A replay writes its file again so what an earlier run wrote isn't read.
+    // What this run wrote is.
+    bool skip = g_MapperSessionTruncate && !MapperArchive_WrittenThisRun(map_id, g_MapperSession);
+    MapperArchive_ReadMap(dir, map_id, skip ? g_MapperSession : NULL, Mapper_FeedArchivedLine, map);
+    Mapper_FinishDialog(map);
+    Mapper_CommitEffects(map);
     // Nothing new until a message comes.
     map->saved_changes = Mapper_Changes(map);
-    if (!read_only) {
-        map->trace = fopen(path, "ab");
-        if (map->trace == NULL) {
-            stbsp_snprintf(map->error, sizeof(map->error), "Couldn't open '%s' to add the messages to it", path);
-        }
+    if (!read_only && MapperArchive_OpenWriter(&map->archive, dir, map_id, g_MapperSession, g_MapperSessionTruncate) != 0) {
+        stbsp_snprintf(map->error, sizeof(map->error), "Couldn't create the archive folder of map %u", (unsigned)map_id);
     }
     return map;
 }
@@ -1189,6 +1957,10 @@ static void Mapper_BuildInfo(MapperMap *map, bool current, uint64_t now_ms, Mapp
             "(another district works) with the mapper attached.");
     }
     for (size_t idx = 0; idx < stbds_arrlenu(warnings); ++idx) {
+        // Nothing the player can do about them. `gen-map-population` prints them.
+        if (warnings[idx].kind == GenPopWarning_Props || warnings[idx].kind == GenPopWarning_IdTaken) {
+            continue;
+        }
         MapperNeedKind kind = warnings[idx].kind == GenPopWarning_GadgetModel ? MapperNeed_GadgetModel : MapperNeed_Item;
         Mapper_AddNeed(&needs, map, kind, &warnings[idx].pos, "%s. Enter the map again to get it.", warnings[idx].text);
     }
@@ -1213,6 +1985,32 @@ static void Mapper_BuildInfo(MapperMap *map, bool current, uint64_t now_ms, Mapp
         }
 
         info->cinematics = MapperCin_Count(&map->cins);
+        info->quests = (uint32_t)stbds_arrlenu(map->quests.list);
+        info->skills = (uint32_t)stbds_arrlenu(map->skills.list);
+        info->spawn_points = (uint32_t)stbds_arrlenu(pop->trace.spawn_points);
+        info->exits = (uint32_t)stbds_arrlenu(map->world.exits);
+        info->object_changes = (uint32_t)stbds_arrlenu(pop->trace.object_changes);
+        for (size_t idx = 0; idx < stbds_hmlenu(map->mobs.mobs); ++idx) {
+            const MapperMob *mob = &map->mobs.mobs[idx].value;
+            ++info->mobs;
+            info->deaths += mob->deaths;
+            for (size_t jdx = 0; jdx < stbds_arrlenu(mob->drops); ++jdx) {
+                info->drops += mob->drops[jdx].count;
+            }
+            bool engaged = false;
+            for (size_t jdx = 0; jdx < stbds_arrlenu(mob->visits); ++jdx) {
+                engaged = engaged || mob->visits[jdx].engaged;
+            }
+            info->engaged += engaged ? 1 : 0;
+        }
+        for (size_t idx = 0; idx < stbds_hmlenu(pop->trace.agents); ++idx) {
+            info->spawned += pop->trace.agents[idx].value.spawned ? 1 : 0;
+        }
+        for (size_t idx = 0; idx < stbds_hmlenu(map->npcs); ++idx) {
+            GenPopAgent *agent = GenPop_FindAgent(pop, map->npcs[idx].key);
+            bool gadget = agent != NULL && (GenPop_U32(agent->create, 1) >> 28) != GEN_POP_NPC_BASE;
+            info->gadgets_used += gadget && map->npcs[idx].value.interacted ? 1 : 0;
+        }
         for (size_t idx = 0; idx < stbds_arrlenu(map->cins.done); ++idx) {
             if (MapperCin_GroupOf(&map->cins, idx) != idx || !MapperCin_Best(&map->cins, idx)->skipped) {
                 continue;
@@ -1232,25 +2030,33 @@ static void Mapper_BuildInfo(MapperMap *map, bool current, uint64_t now_ms, Mapp
             if ((model_id >> 28) != GEN_POP_NPC_BASE || !GenPop_KeepAgent(&pop->trace, agent)) {
                 continue;
             }
+            // What the cinematic left can't be talked to: the player is sent on.
+            if (!map->played && stbds_arrlenu(map->cins.done) != 0) {
+                continue;
+            }
             uint32_t npc_id = model_id & 0x0FFFFFFF;
             GmPos pos = GenPop_AgentPos(agent);
             const MapperNpc *npc = Mapper_FindNpc(map, key);
             bool talked = npc != NULL && Mapper_Talked(npc);
+            // "Kormir (NPC 4916)" or "NPC 4916"
+            char label[160];
+            Mapper_NpcLabel(&pop->trace, agent, npc_id, label, sizeof(label));
             if (npc != NULL && npc->has_marker && stbds_arrlenu(npc->dialogs) == 0) {
                 Mapper_AddNeed(&needs, map, MapperNeed_QuestGiver, &pos,
-                    "Talk to NPC %u. It has a quest marker and its dialog wasn't seen.", npc_id);
+                    "Talk to %s. It has a quest marker and its dialog wasn't seen.", label);
             } else if (npc != NULL && npc->merchant && !npc->has_stock) {
                 Mapper_AddNeed(&needs, map, MapperNeed_Merchant, &pos,
-                    "Talk to merchant NPC %u again. Its window opened without its stock.", npc_id);
+                    "Talk to merchant %s again. Its window opened without its stock.", label);
             } else if (!talked && GenPop_U32(agent->create, 11) == MAPPER_TEAM_NONCOMBATANT) {
                 Mapper_AddNeed(&needs, map, MapperNeed_Npc, &pos,
-                    "Talk to NPC %u. It may be a merchant or have a dialog.", npc_id);
+                    "Talk to %s. It may be a merchant or have a dialog.", label);
             }
             if (npc != NULL) {
                 uint32_t unpicked = Mapper_UnpickedChoices(npc);
                 if (unpicked != 0) {
                     Mapper_AddNeed(&needs, map, MapperNeed_DialogChoice, &pos,
-                        "NPC %u has %u dialog choice%s that weren't picked.", npc_id, unpicked, unpicked == 1 ? "" : "s");
+                        "%s has %u dialog choice%s that %s picked.", label, unpicked, unpicked == 1 ? "" : "s",
+                        unpicked == 1 ? "wasn't" : "weren't");
                 }
             }
         }

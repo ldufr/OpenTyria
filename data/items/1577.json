@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1577",
+  "name_text": "Copper Shilling",
+  "definitions": [
+    {"item": {"file_id": 231504, "item_type": 30, "dye_tint": 0, "dye_colors": 0, "materials": 446, "unk1": 1, "flags": "0x20080641", "value": 10, "model_id": 1577, "quantity": 1, "name": [33025,17380,36206,33765,19463], "name_text": "Copper Shilling"},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 2}
+      ]}
+  ]
+}

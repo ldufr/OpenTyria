@@ -1,0 +1,1271 @@
+{
+  "format": 1,
+  "map_id": 490,
+  "name": "IslandOfShehkah",
+  "map_file_id": 249289,
+  "is_explorable": true,
+  "spawnpoints": [
+    {"pos": [10215,6479,0], "heading": 226}
+  ],
+  "resurrection_points": [
+    {"pos": [10508.0811,-2001.03125,44], "heading": 129, "map_object": 24771}
+  ],
+  "doors": [
+    {"map_object": 61302, "plane": 38},
+    {"map_object": 3, "plane": 8},
+    {"map_object": 10185, "plane": 12}
+  ],
+  "population": {
+    "npcs": [
+      {"npc_id": 4916, "file_id": 243277, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0x20C", "profession": 9, "level": 20, "name": [33025,18089,59806,36616,8252], "model_files": [244944],
+       "combat": {"health": 0, "attack_ms": 1500, "damage": [0, 0], "xp": 0, "deaths": 0, "drops": []}},
+      {"npc_id": 4528, "file_id": 243282, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0x20C", "profession": 1, "level": 2, "name": [33025,18908,52604,62742,17836], "model_files": [245053],
+       "combat": {"health": 0, "attack_ms": 1330, "damage": [3, 13], "xp": 0, "deaths": 0, "drops": []}},
+      {"npc_id": 4860, "file_id": 203708, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0x20C", "profession": 9, "level": 2, "name": [33025,18067,56339,33541,21166], "model_files": [245255],
+       "combat": {"health": 0, "attack_ms": 1500, "damage": [6, 18], "xp": 0, "deaths": 0, "drops": []}},
+      {"npc_id": 4861, "file_id": 116225, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0x20C", "profession": 2, "level": 2, "name": [33025,18063,38048,56907,13780], "model_files": [270596],
+       "combat": {"health": 0, "attack_ms": 2025, "damage": [6, 8], "xp": 0, "deaths": 0, "drops": []}},
+      {"npc_id": 4751, "file_id": 116227, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0x20C", "profession": 1, "level": 15, "name": [31542,51180,35834,7892], "model_files": [245200]},
+      {"npc_id": 5131, "file_id": 243639, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0xC", "profession": 1, "level": 0, "name": [33025,18144,37214,61523,3433], "model_files": [244577],
+       "combat": {"health": 1, "attack_ms": 1330, "damage": [0, 0], "xp": 25, "deaths": 13, "drops": [{"item": "i28", "count": 2, "owner": false, "source": true}, {"item": "i29", "count": 13, "owner": false, "source": false}, {"item": "i30", "count": 1, "owner": true, "source": false}, {"item": "i31", "count": 3, "owner": false, "source": true}, {"item": "i32", "count": 1, "owner": false, "source": true}, {"item": "i33", "count": 1, "owner": false, "source": true}, {"item": "i34", "count": 1, "owner": true, "source": true}, {"item": "i35", "count": 1, "owner": true, "source": true}]}},
+      {"npc_id": 5119, "file_id": 243684, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0xC", "profession": 6, "level": 0, "name": [33025,18128,60426,37930,1050], "model_files": [245362],
+       "combat": {"health": 1, "attack_ms": 1750, "damage": [3, 5], "xp": 25, "deaths": 8, "drops": [{"item": "i36", "count": 1, "owner": true, "source": true}, {"item": "i37", "count": 1, "owner": true, "source": true}, {"item": "i38", "count": 2, "owner": true, "source": true}, {"item": "i39", "count": 2, "owner": true, "source": true}, {"item": "i40", "count": 1, "owner": true, "source": true}]}},
+      {"npc_id": 5121, "file_id": 243774, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0xC", "profession": 1, "level": 1, "name": [33025,18133,64878,37036,846], "model_files": [245368],
+       "combat": {"health": 70, "attack_ms": 1330, "damage": [3, 8], "xp": 100, "deaths": 4, "drops": []}},
+      {"npc_id": 5120, "file_id": 243730, "h0008": 0, "scale": "0x64000000", "h0010": 0, "flags": "0xC", "profession": 3, "level": 1, "name": [33025,18131,51321,48386,32714], "model_files": [245363],
+       "combat": {"health": 70, "attack_ms": 1750, "damage": [6, 9], "xp": 100, "deaths": 1, "drops": []}}
+    ],
+    "gadgets": [
+      {"model_id": 6370, "info": {"h1": 175380, "h2": 4, "h3": 100, "name": [33025,12986,44086,57471,593]}}
+    ],
+    "items": [
+      {"id": "i0", "file_id": 231276, "item_type": 36, "dye_tint": 2, "dye_colors": 0, "materials": 635, "unk1": 1, "flags": "0x22000540", "value": 37, "model_id": 1521, "quantity": 1, "name": [33025,17297,51481,57165,15092], "modifiers": ["0x27982508", "0x24B80100", "0xA7A8160C"]},
+      {"id": "i1", "file_id": 14376, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 223, "unk1": 1, "flags": "0x20000740", "value": 38, "model_id": 334, "quantity": 1, "name": [10417], "modifiers": ["0x27981508", "0xA7B80E08"]},
+      {"id": "i2", "file_id": 231450, "item_type": 27, "dye_tint": 3, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22001500", "value": 0, "model_id": 18697, "quantity": 1, "name": [33025,19396,40348,47294,30107], "modifiers": ["0x24B80200", "0xA4880302"]},
+      {"id": "i3", "file_id": 231225, "item_type": 24, "dye_tint": 4, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20001500", "value": 0, "model_id": 18698, "quantity": 1, "name": [33025,19484,49175,43784,10128], "modifiers": ["0xA3C80500"]},
+      {"id": "i4", "file_id": 205960, "item_type": 36, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 15801, "quantity": 1, "name": [8582], "modifiers": ["0x24B80B00", "0xA4880703"]},
+      {"id": "i5", "file_id": 205960, "item_type": 36, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 15801, "quantity": 1, "name": [8582], "modifiers": ["0x24B80B00", "0xA4880703"]},
+      {"id": "i6", "file_id": 9380, "item_type": 5, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22200100", "value": 0, "model_id": 18342, "quantity": 1, "name": [8582], "modifiers": ["0x26180000", "0x24B80100", "0xA4880503"]},
+      {"id": "i7", "file_id": 231463, "item_type": 27, "dye_tint": 3, "dye_colors": 0, "materials": 486, "unk1": 1, "flags": "0x22000540", "value": 28, "model_id": 1568, "quantity": 1, "name": [33025,17346,61614,61066,29740], "modifiers": ["0x27981406", "0x24B80200", "0xA7A8100B"]},
+      {"id": "i8", "file_id": 13547, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 223, "unk1": 1, "flags": "0x20000540", "value": 18, "model_id": 335, "quantity": 1, "name": [10419], "modifiers": ["0x27981506", "0xA7B80B08"]},
+      {"id": "i9", "file_id": 39797, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 18461, "quantity": 1, "name": [8582], "modifiers": ["0x24B80200", "0xA4880000"]},
+      {"id": "i10", "file_id": 39797, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 18461, "quantity": 1, "name": [8582], "modifiers": ["0x24B80200", "0xA4880000"]},
+      {"id": "i11", "file_id": 39797, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 18461, "quantity": 1, "name": [8582], "modifiers": ["0x24B80200", "0xA4880000"]},
+      {"id": "i12", "file_id": 9528, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 228, "unk1": 1, "flags": "0x20000440", "value": 1, "model_id": 328, "quantity": 1, "name": [10412], "modifiers": ["0xA3C80400"]},
+      {"id": "i13", "file_id": 175827, "item_type": 26, "dye_tint": 0, "dye_colors": 0, "materials": 483, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 613, "quantity": 1, "profession": 6, "name": [10437], "modifiers": ["0x23A80A01", "0x24B80300", "0x26980001", "0x62C80300", "0xA4880604"]},
+      {"id": "i14", "file_id": 39797, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 18461, "quantity": 1, "name": [8582], "modifiers": ["0x24B80200", "0xA4880000"]},
+      {"id": "i15", "file_id": 231471, "item_type": 27, "dye_tint": 3, "dye_colors": 0, "materials": 486, "unk1": 1, "flags": "0x22000540", "value": 2, "model_id": 1570, "quantity": 1, "name": [33025,17349,33264,48142,22632], "modifiers": ["0x24B80200", "0xA4880403"]},
+      {"id": "i16", "file_id": 9528, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 228, "unk1": 1, "flags": "0x20000540", "value": 1, "model_id": 328, "quantity": 1, "name": [10412], "modifiers": ["0xA3C80400"]},
+      {"id": "i17", "file_id": 230972, "item_type": 22, "dye_tint": 4, "dye_colors": 0, "materials": 1051, "unk1": 1, "flags": "0x22000540", "value": 2, "model_id": 1644, "quantity": 1, "profession": 6, "name": [33025,17220,42863,34577,5682], "modifiers": ["0x24B80400", "0x26980006", "0xA4880604"]},
+      {"id": "i18", "file_id": 123399, "item_type": 12, "dye_tint": 0, "dye_colors": 0, "materials": 195, "unk1": 1, "flags": "0x20000740", "value": 2, "model_id": 177, "quantity": 1, "profession": 6, "name": [10338], "modifiers": ["0x62C80400"]},
+      {"id": "i19", "file_id": 39797, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22000100", "value": 0, "model_id": 18461, "quantity": 1, "name": [8582], "modifiers": ["0x24B80200", "0xA4880000"]},
+      {"id": "i20", "file_id": 9451, "item_type": 27, "dye_tint": 3, "dye_colors": 0, "materials": 486, "unk1": 1, "flags": "0x22000540", "value": 2, "model_id": 1196, "quantity": 1, "name": [33025,19398,63851,57993,22980], "modifiers": ["0x24B80200", "0xA4880403"]},
+      {"id": "i21", "file_id": 231225, "item_type": 24, "dye_tint": 4, "dye_colors": 0, "materials": 228, "unk1": 1, "flags": "0x20000540", "value": 2, "model_id": 1651, "quantity": 1, "name": [33025,17285,43778,63966,17065], "modifiers": ["0xA3C80400"]},
+      {"id": "i22", "file_id": 104036, "item_type": 22, "dye_tint": 0, "dye_colors": 0, "materials": 468, "unk1": 1, "flags": "0x2E800540", "value": 2, "model_id": 287, "quantity": 1, "profession": 3, "name": [10406], "modifiers": ["0x24B80800", "0x26980005", "0xA4880604"]},
+      {"id": "i23", "file_id": 87281, "item_type": 12, "dye_tint": 0, "dye_colors": 0, "materials": 202, "unk1": 1, "flags": "0x2C800740", "value": 1, "model_id": 191, "quantity": 1, "profession": 3, "name": [10342], "modifiers": ["0x62C80300"]},
+      {"id": "i24", "file_id": 205952, "item_type": 35, "dye_tint": 4, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22201400", "value": 0, "model_id": 15591, "quantity": 1, "profession": 10, "name": [32082], "modifiers": ["0x24B80200", "0xA4880604"]},
+      {"id": "i25", "file_id": 9454, "item_type": 27, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22001000", "value": 0, "model_id": 2982, "quantity": 1, "name": [10001,48536,57935,32686], "modifiers": ["0x24B80200", "0xA4880302"]},
+      {"id": "i26", "file_id": 9380, "item_type": 5, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22201000", "value": 0, "model_id": 477, "quantity": 1, "profession": 2, "name": [8767,34752,49756,14222], "modifiers": ["0x26180300", "0x24B80100", "0xA4880503"]},
+      {"id": "i27", "file_id": 94904, "item_type": 22, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x22001000", "value": 0, "model_id": 2787, "quantity": 1, "profession": 3, "name": [9762,60084,41282,6389], "modifiers": ["0x24B80500", "0x26980004", "0xA4880503"]},
+      {"id": "i28", "file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 3, "model_id": 2511, "quantity": 3, "name": [9504,43306,52724,14954]},
+      {"id": "i29", "file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 2, "model_id": 2511, "quantity": 2, "name": [9504,43306,52724,14954]},
+      {"id": "i30", "file_id": 230724, "item_type": 5, "dye_tint": 2, "dye_colors": 0, "materials": 454, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1365, "quantity": 1, "name": [33025,17148,62177,42876,2789], "modifiers": ["0x24B80100", "0x26180000", "0x2698008F", "0xA4880604"]},
+      {"id": "i31", "file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 2, "model_id": 2511, "quantity": 2, "name": [9504,43306,52724,14954]},
+      {"id": "i32", "file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 4, "model_id": 2511, "quantity": 4, "name": [9504,43306,52724,14954]},
+      {"id": "i33", "file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 5, "model_id": 2511, "quantity": 5, "name": [9504,43306,52724,14954]},
+      {"id": "i34", "file_id": 230676, "item_type": 2, "dye_tint": 2, "dye_colors": 0, "materials": 452, "unk1": 1, "flags": "0x2E800440", "value": 1, "model_id": 1349, "quantity": 1, "name": [33025,17138,40861,40747,24934], "modifiers": ["0x24B80200", "0xA4880503"]},
+      {"id": "i35", "file_id": 14372, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 223, "unk1": 1, "flags": "0x20000440", "value": 1, "model_id": 343, "quantity": 1, "name": [10427], "modifiers": ["0xA3C80400"]},
+      {"id": "i36", "file_id": 231106, "item_type": 35, "dye_tint": 4, "dye_colors": 0, "materials": 635, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1480, "quantity": 1, "name": [33025,17256,34863,33544,4661], "modifiers": ["0x24B80200", "0xA4880604"]},
+      {"id": "i37", "file_id": 175827, "item_type": 26, "dye_tint": 0, "dye_colors": 0, "materials": 483, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 613, "quantity": 1, "profession": 6, "name": [10437], "modifiers": ["0x23A80A01", "0x24B80300", "0x26980001", "0x62C80300", "0xA4880604"]},
+      {"id": "i38", "file_id": 231504, "item_type": 30, "dye_tint": 0, "dye_colors": 0, "materials": 446, "unk1": 1, "flags": "0x20080641", "value": 10, "model_id": 1577, "quantity": 1, "name": [33025,17380,36206,33765,19463]},
+      {"id": "i39", "file_id": 108204, "item_type": 0, "dye_tint": 0, "dye_colors": 0, "materials": 34, "unk1": 1, "flags": "0x20000642", "value": 1, "model_id": 1260, "quantity": 1, "name": [33025,17121,53565,47803,5105], "modifiers": ["0xA3C80A00"]},
+      {"id": "i40", "file_id": 24892, "item_type": 0, "dye_tint": 3, "dye_colors": 7, "materials": 32, "unk1": 1, "flags": "0x20000642", "value": 3, "model_id": 1203, "quantity": 1, "name": [33025,17120,49753,34267,21229], "modifiers": ["0xA3C80C00"]}
+    ],
+    "agents": [
+      {"model_id": "0x000018D6", "agent_type": 3, "h000B": 0, "position": [8912,4730,38], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x000018D7", "agent_type": 3, "h000B": 0, "position": [9049,-1268,8], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x000018D8", "agent_type": 3, "h000B": 0, "position": [9071,-2755,12], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x00000012", "agent_type": 3, "h000B": 0, "position": [4787,-9671,28], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x00000012", "agent_type": 3, "h000B": 0, "position": [4670,-1986,32], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x00000022", "agent_type": 3, "h000B": 0, "position": [10444,-2040,44], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x0000001F", "agent_type": 3, "h000B": 0, "position": [10444,-2040,44], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x34000000", "team_token": "0x00000000", "h003F": 0},
+      {"model_id": "0x000018E2", "agent_type": 2, "h000B": 1, "position": [9975,6941,0], "direction": [1,0], "h001E": 1, "speed_base": 0, "h0023": 1, "h0027": "0x41200000", "team_token": "0x00000000", "h003F": 0, "h277": 0, "chest": {"h277": 35, "drops": [{"item": "i24", "profession": 10}, {"item": "i25", "profession": 1}, {"item": "i26", "profession": 2}, {"item": "i27", "profession": 3}]}},
+      {"model_id": "0x20001334", "agent_type": 1, "h000B": 9, "position": [10331,6387,0], "direction": [1,0], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x706C6179", "h003F": 0, "effects": "0x0", "name": [33025,12900,33645,37571,31537], "ally": true, "level": 20, "profession": [9, 0], "weapons": {"lead": "i0", "off": "i1"}, "int_props": [[11, 5]], "float_props": [[44, "0x3C088889"]], "rotation": 2.46644258},
+      {"model_id": "0x200011B0", "agent_type": 1, "h000B": 9, "position": [10200,6353,0], "direction": [1,0], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x706C6179", "h003F": 0, "effects": "0x0", "name": [33025,12907,52337,55132,22950], "ally": true, "level": 2, "profession": [1, 0], "weapons": {"lead": "i2", "off": "i3"}, "float_props": [[44, "0x3D088889"]], "rotation": 0.786006808},
+      {"model_id": "0x200012FC", "agent_type": 1, "h000B": 9, "position": [10284,7663,0], "direction": [1,0], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x706C6179", "h003F": 0, "effects": "0x0", "name": [33025,12909,45861,33668,30071], "ally": true, "level": 2, "profession": [9, 0], "weapons": {"lead": "i4", "off": null}, "rotation": -1.62713575},
+      {"model_id": "0x200012FC", "agent_type": 1, "h000B": 9, "position": [9848,7731,0], "direction": [1,0], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x706C6179", "h003F": 0, "effects": "0x0", "name": [33025,12912,63007,62277,2880], "ally": true, "level": 2, "profession": [9, 0], "weapons": {"lead": "i5", "off": null}, "rotation": -1.44255328},
+      {"model_id": "0x200012FD", "agent_type": 1, "h000B": 9, "position": [9404,6970,0], "direction": [1,0], "h001E": 1, "speed_base": 300, "h0023": 1, "h0027": "0x41400000", "team_token": "0x706C6179", "h003F": 0, "effects": "0x0", "name": [33025,12915,55315,33177,30045], "ally": true, "level": 2, "profession": [2, 0], "weapons": {"lead": "i6", "off": null}, "rotation": -1.13532448},
+      {"model_id": "0x2000128F", "agent_type": 1, "h000B": 9, "position": [4863,-9865,0], "direction": [0.963575065,-0.267437994], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x6E6F6E63", "h003F": 0, "effects": "0x0", "name": [33025,15610,51594,52165,28545], "weapons": {"lead": "i7", "off": "i8"}},
+      {"model_id": "0x2000140B", "agent_type": 1, "h000B": 9, "position": [8699,518,0], "direction": [0.142208666,0.989836693], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i9", "off": null}},
+      {"model_id": "0x2000140B", "agent_type": 1, "h000B": 9, "position": [7518.23242,667.410156,0], "direction": [0.375960052,-0.926635921], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i10", "off": null}},
+      {"model_id": "0x2000140B", "agent_type": 1, "h000B": 9, "position": [8839.22461,-1158.77429,0], "direction": [-0.0701997131,-0.997533023], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i11", "off": "i12"}},
+      {"model_id": "0x200013FF", "agent_type": 1, "h000B": 9, "position": [6561.23389,-9951.44336,0], "direction": [-0.900964856,0.43389219], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i13", "off": null}},
+      {"model_id": "0x2000140B", "agent_type": 1, "h000B": 9, "position": [7346.07715,-9389.4209,0], "direction": [0.441279083,0.897369921], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i14", "off": null}},
+      {"model_id": "0x20001401", "agent_type": 1, "h000B": 9, "position": [7313.67969,-10163.459,0], "direction": [0.813784778,0.581166267], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i15", "off": "i16"}},
+      {"model_id": "0x200013FF", "agent_type": 1, "h000B": 9, "position": [7943.08301,-8810.72266,0], "direction": [0.996267498,0.0863203928], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i17", "off": "i18"}},
+      {"model_id": "0x2000140B", "agent_type": 1, "h000B": 9, "position": [7733.21826,-9312,0], "direction": [0.132691011,-0.991157472], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i19", "off": null}},
+      {"model_id": "0x20001401", "agent_type": 1, "h000B": 9, "position": [8012.38867,-8580.63965,0], "direction": [0.962983489,0.269560546], "h001E": 1, "speed_base": 288, "h0023": 0.347222209, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i20", "off": "i21"}},
+      {"model_id": "0x20001400", "agent_type": 1, "h000B": 9, "position": [3077.69678,945.38324,0], "direction": [1,0], "h001E": 1, "speed_base": 288, "h0023": 1, "h0027": "0x41400000", "team_token": "0x6D6F6E31", "h003F": 0, "effects": "0x0", "weapons": {"lead": "i22", "off": "i23"}}
+    ],
+    "map_objects": [
+      {"header": 273, "object_id": 61302, "value1": 1, "value2": 1, "agent": 0},
+      {"header": 270, "object_id": 61302, "value1": 3, "value2": 3, "agent": 0},
+      {"header": 273, "object_id": 3, "value1": 1, "value2": 1, "agent": 1},
+      {"header": 270, "object_id": 3, "value1": 3, "value2": 3, "agent": 1},
+      {"header": 273, "object_id": 10185, "value1": 1, "value2": 1, "agent": 2},
+      {"header": 270, "object_id": 10185, "value1": 3, "value2": 3, "agent": 2},
+      {"header": 273, "object_id": 24771, "value1": 0, "value2": 0, "agent": 5},
+      {"header": 270, "object_id": 24771, "value1": 9, "value2": 3, "agent": 5},
+      {"header": 273, "object_id": 25914, "value1": 0, "value2": 0, "agent": 6},
+      {"header": 270, "object_id": 25914, "value1": 9, "value2": 3, "agent": 6},
+      {"header": 273, "object_id": 45667, "value1": 1, "value2": 1, "agent": 4},
+      {"header": 270, "object_id": 45667, "value1": 3, "value2": 3, "agent": 4},
+      {"header": 273, "object_id": 63939, "value1": 1, "value2": 1, "agent": 3},
+      {"header": 270, "object_id": 63939, "value1": 3, "value2": 3, "agent": 3}
+    ],
+    "before_player": 7,
+    "instance_manifest": [
+      "05007306000000000000",
+      "20013621000053814FFE4901460249FEA50AFE1003FE3E02FE630108FE0C00FE6B01FED20404FE5905FE950102070202FEF20000FE5508FE260000FE4F0202CFFED5022E1FFE9E0E4AFE5409FE5200BBFEE70A000E00010001FEF2070A1003FEE90402FE05010805761FFEE907150016150BFE05033DFE170DFED100FE20052AFE7601FE3702FE210FFEC600FE6401FE781800FEFB2EFEC200FE4D0CFEF7000202050202FED40F0004FE850C0000000000000000000000000100FEC0012CFECB07EFFEBB0DFE9F01FEB6011F00FE3809FE5518FEBB1D17FECC0F01FE051B44FEA145FEB60A02030202FEC61E030000000302FEA601FE7F0601D1FEEB19FEE5053E022EFE3B0F01FEE7154AFE9100845BFE8000AB0000B70202024FFE9D00FE671C000000FEA701F8020202FE8901FEFA25FE8705FE3619FEF7041D0E3B0A37FEE400013C07FEBB00171B2D1F591927110503FE1D54FE920004954E020A02FE21051BDB852055042D119B0C0720FEFE2C04FE66002C2D2BFE2402FE70006C92366A0004FE520EFEB13C4432FE1414FEB71CFE5553FE8E73FEDE4E000000FE540C0210110B2202FED26F0F27010B0103030107153359131F1F1D0331132D9513FE1B0117FE5B010127FE4500FE4B0029FE890101C9FE1B001D2F1D0503FEE709"
+    ]
+  },
+  "story": {
+    "quests": [
+      {
+        "quest_id": 675,
+        "flags": 40,
+        "log_flags": 40,
+        "restart_on_enter": true,
+        "category": [24965],
+        "name": [33025, 11701, 44636, 60847, 11003],
+        "giver": [33025, 12900, 33645, 37571, 31537],
+        "map_id": 490,
+        "marker": {"pos": ["inf", "inf"], "plane": 0, "map_id": 898},
+        "stages": [
+          {
+            "chat": [1993, 33684, 56748, 9780, 266, 33025, 11701, 44636, 60847, 11003, 1],
+            "name": [10998, 49591, 53037, 4897, 266, 33025, 11723, 47822, 53802, 17193, 1],
+            "marker": {"pos": [8884, 4911], "plane": 0, "map_id": 490}
+          },
+          {
+            "chat": [1993, 33684, 56748, 9780, 266, 33025, 11701, 44636, 60847, 11003, 1],
+            "name": [10998, 49591, 53037, 4897, 266, 33025, 11723, 47822, 53802, 17193, 1],
+            "marker": {"pos": [9673, -2027], "plane": 10, "map_id": 490},
+            "open": [61302]
+          },
+          {
+            "chat": [1993, 33684, 56748, 9780, 266, 33025, 11701, 44636, 60847, 11003, 1],
+            "name": [10997, 50642, 61219, 3064, 266, 33025, 11723, 47822, 53802, 17193, 1, 2, 10998, 49591, 53037, 4897, 266, 33025, 11725, 52124, 49717, 13404, 1],
+            "marker": {"pos": [5348, -10039], "plane": 0, "map_id": 490},
+            "open": [10185, 3]
+          },
+          {
+            "chat": [1993, 33684, 56748, 9780, 266, 33025, 11701, 44636, 60847, 11003, 1],
+            "marker": {"pos": [7798.01855, -8258.37988], "plane": 0, "map_id": 490, "agent": 8},
+            "description": [33025, 11728, 62144, 65477, 25075, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 2256],
+            "objectives": [10997, 50642, 61219, 3064, 266, 33025, 11723, 47822, 53802, 17193, 1, 2, 10997, 50642, 61219, 3064, 266, 33025, 11725, 52124, 49717, 13404, 1, 2, 10998, 49591, 53037, 4897, 266, 10993, 48877, 47929, 23300, 266, 33025, 12900, 33645, 37571, 31537, 1, 1],
+            "complete": true
+          }
+        ]
+      },
+      {
+        "quest_id": 676,
+        "flags": 40,
+        "log_flags": 42,
+        "category": [24965],
+        "name": [33025, 11868, 50836, 46367, 21856],
+        "giver": [33025, 12900, 33645, 37571, 31537],
+        "map_id": 490,
+        "marker": {"pos": [5348, -10039], "plane": 0, "map_id": 490},
+        "stages": [
+          {
+            "chat": [1993, 33684, 56748, 9780, 266, 33025, 11868, 50836, 46367, 21856, 1],
+            "marker": {"pos": [3482, -5167], "plane": 0, "map_id": 544},
+            "description": [33025, 12008, 33438, 54856, 29760, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 33025, 1605, 53376, 33454, 24278, 266, 33025, 14504, 1],
+            "objectives": [10997, 50642, 61219, 3064, 266, 33025, 11869, 41442, 53205, 31052, 1, 2, 10998, 49591, 53037, 4897, 266, 10993, 48877, 47929, 23300, 266, 33025, 15630, 47229, 52019, 22594, 1, 1],
+            "complete": true
+          }
+        ]
+      }
+    ],
+    "objectives": [
+      {"id": 546, "type": 12, "text": [33025, 12894, 37919, 45922, 17464], "infobox": 1},
+      {"id": 547, "type": 1, "text": [33025, 12895, 57195, 53976, 2224], "infobox": 0},
+      {"id": 548, "type": 1, "text": [33025, 12896, 52789, 56046, 16707], "infobox": 0},
+      {"id": 549, "type": 1, "text": [33025, 12897, 60372, 34324, 2292], "infobox": 0},
+      {"id": 551, "type": 1, "text": [33025, 12899, 47305, 46957, 1090], "infobox": 0}
+    ],
+    "on_enter": [{"objective_add": 546}, {"script": "call_4916"}, {"script": "idle_hints"}],
+    "flags": [
+      "talked",
+      "talk_4916_1",
+      "talk_4916_2",
+      "chest_item_equipped",
+      "tutorial_675",
+      "dead_17",
+      "dead_18",
+      "dead_19",
+      "dead_20",
+      "dead_21",
+      "dead_22"
+    ],
+    "scripts": [
+      {
+        "name": "travel_675",
+        "steps": [
+          {
+            "after_ms": 7995,
+            "do": [
+              {
+                "hint": {
+                  "id": 100,
+                  "texts": [
+                    [2584, 51791, 42620, 19066],
+                    [33026, 14890, 36120, 51597, 18596],
+                    [33026, 14891, 63303, 39868, 3319]
+                  ],
+                  "values": [15, 151614, 0, 0, 18]
+                }
+              },
+              {"line": [33025, 12935, 41657, 35676, 14729], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 7991,
+            "do": [
+              {"line": [33025, 12936, 50768, 50825, 14995], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8008,
+            "do": [
+              {"line": [33025, 12937, 63284, 43053, 28786], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 7990,
+            "do": [
+              {"line": [33025, 12938, 40349, 55189, 6466], "type": 0, "agent": 9},
+              {"prop": [22, 807947025], "agent": 9}
+            ]
+          },
+          {
+            "after_ms": 6004,
+            "do": [
+              {"line": [33025, 12939, 53292, 40329, 9312], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8006,
+            "do": [
+              {
+                "line": [33025, 12940, 49467, 56472, 15710, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 7993,
+            "do": [
+              {"move": [8823.45312, 4847.60645, 0], "agent": 12},
+              {"move": [8867.83105, 4805.05176, 0], "agent": 11},
+              {"move": [8985.48535, 4802.25049, 0], "agent": 10}
+            ]
+          },
+          {"after_ms": 1002, "do": [{"move": [9419, 5559, 0], "agent": 8}]},
+          {"after_ms": 3501, "do": [{"move": [8805, 5061, 0], "agent": 9}]},
+          {"after_ms": 784, "do": [{"move": [8872, 4871, 0], "agent": 8}, {"script": "advance_675"}]}
+        ]
+      },
+      {
+        "name": "advance_675",
+        "steps": [
+          {"after_ms": 1716, "do": [{"unk146": [3342428, 4294967040, 0]}, {"open": 61302}]},
+          {
+            "after_ms": 4987,
+            "do": [
+              {"quest_stage": [675, 2]},
+              {
+                "line": [33025, 12941, 34698, 33858, 17154, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 2667954541], "agent": 8},
+              {"move": [8902.83691, 3376.33594, 6], "agent": 8},
+              {"move": [9067.58008, 3376.5332, 6], "agent": 9},
+              {"move": [8996.2373, 3374.2583, 6], "agent": 10},
+              {"move": [8815.56348, 3401.39062, 6], "agent": 11},
+              {"move": [8689, 3224.86597, 6], "agent": 12}
+            ]
+          },
+          {
+            "after_ms": 6657,
+            "do": [
+              {
+                "hint": {
+                  "id": 22,
+                  "texts": [
+                    [33026, 14904, 55900, 50068, 5011],
+                    [33026, 14905, 65108, 38950, 6086],
+                    [33026, 14906, 33382, 46188, 24863]
+                  ],
+                  "values": [15, 0, 0, 0, 18]
+                }
+              },
+              {
+                "line": [33025, 12942, 38925, 61460, 26305, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "complete_548",
+        "steps": [{"after_ms": 4720, "do": [{"objective_complete": 548}, {"chat": [2014, 59982, 43183, 28360]}]}]
+      },
+      {
+        "name": "kill_14",
+        "steps": [
+          {
+            "after_ms": 5221,
+            "do": [
+              {"line": [33025, 12946, 46329, 56969, 7252], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ],
+            "when": [{"quest": 675, "state": "active", "stage": 2}]
+          },
+          {"after_ms": 17666, "do": [{"move": [8940.25879, 1726, 0], "agent": 9}]},
+          {"after_ms": 501, "do": [{"move": [8744.1377, 1726, 0], "agent": 8}]},
+          {"after_ms": 1506, "do": [{"move": [8689, 2925.82227, 6], "agent": 12}]},
+          {"after_ms": 334, "do": [{"move": [8941.33105, 3079.69922, 6], "agent": 10}]},
+          {"after_ms": 117, "do": [{"move": [8793.01074, 3102.84937, 6], "agent": 11}]},
+          {"after_ms": 2029, "do": [{"move": [8689, 2176.78223, 6], "agent": 12}]},
+          {"after_ms": 350, "do": [{"move": [8809.38281, 2371.82739, 6], "agent": 10}]},
+          {"after_ms": 202, "do": [{"move": [8737.01758, 2361.64258, 6], "agent": 11}]},
+          {"after_ms": 1200, "do": [{"move": [7224, 972, 0], "agent": 9}]},
+          {"after_ms": 1117, "do": [{"move": [8501.67871, 1504.56799, 0], "agent": 12}]},
+          {"after_ms": 517, "do": [{"move": [8689, 1726, 0], "agent": 10}]},
+          {"after_ms": 117, "do": [{"move": [8689, 1726, 0], "agent": 11}]},
+          {"after_ms": 767, "do": [{"move": [7079, 1070, 0], "agent": 8}]},
+          {"after_ms": 734, "do": [{"move": [7921.42725, 1030.94849, 0], "agent": 12}]},
+          {"after_ms": 502, "do": [{"move": [8206.90039, 1263.96082, 0], "agent": 11}]},
+          {"after_ms": 332, "do": [{"move": [8099.60303, 1176.38123, 0], "agent": 10}]},
+          {"after_ms": 1667, "do": [{"move": [7400.86865, 501.608032, 0], "agent": 12}]},
+          {"after_ms": 768, "do": [{"move": [7370, 458, 0], "agent": 8}]},
+          {"after_ms": 267, "do": [{"move": [7576, 749, 0], "agent": 11}]},
+          {"after_ms": 267, "do": [{"move": [7576, 749, 0], "agent": 10}]},
+          {"after_ms": 1184, "do": [{"move": [7889.82666, -4.52300978, 0], "agent": 12}]},
+          {"after_ms": 250, "do": [{"move": [7578, 297, 0], "agent": 9}]},
+          {"after_ms": 500, "do": [{"move": [7739, -31, 0], "agent": 8}]},
+          {"after_ms": 417, "do": [{"move": [9154, -877, 0], "agent": 9}]},
+          {"after_ms": 351, "do": [{"move": [7786.9873, 86.9798584, 0], "agent": 11}]},
+          {"after_ms": 333, "do": [{"move": [7912.76318, 21.3213291, 0], "agent": 10}]},
+          {"after_ms": 434, "do": [{"move": [8640, -672, 0], "agent": 8}]},
+          {"after_ms": 234, "do": [{"move": [8449.06934, -502.116577, 0], "agent": 12}]},
+          {"after_ms": 2034, "do": [{"move": [8440.98438, -494.922668, 0], "agent": 11}]},
+          {"after_ms": 250, "do": [{"move": [8536.64062, -480.617249, 0], "agent": 10}]},
+          {"after_ms": 183, "do": [{"move": [8814, -1043, 0], "agent": 12}]},
+          {"after_ms": 717, "do": [{"move": [8814, -1080.62524, 0], "agent": 12}]},
+          {"after_ms": 985, "do": [{"move": [9060, -1047, 0], "agent": 8}]},
+          {"after_ms": 117, "do": [{"move": [8963.87012, -824.343506, 0], "agent": 10}]},
+          {"after_ms": 67, "do": [{"move": [8882.43848, -900.291565, 0], "agent": 11}]}
+        ]
+      },
+      {
+        "name": "kill_15",
+        "steps": [
+          {
+            "after_ms": 2251,
+            "do": [
+              {"line": [33025, 12947, 53579, 52264, 19492], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ],
+            "when": [{"quest": 675, "state": "active", "stage": 2}]
+          },
+          {
+            "after_ms": 11512,
+            "do": [
+              {"speech": [33025, 12949, 54570, 45400, 16099], "agent": 10},
+              {"speech": [33025, 12949, 54570, 45400, 16099], "agent": 11},
+              {"speech": [33025, 12949, 54570, 45400, 16099], "agent": 12}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "post_675",
+        "steps": [
+          {
+            "after_ms": 1,
+            "do": [{"line": [33025, 12952, 59654, 42611, 17710], "type": 0, "agent": 9}],
+            "when": [{"quest": 675, "state": "active", "stage": 2}]
+          },
+          {"after_ms": 198, "do": [{"move": [9124.0791, -953.239441, 0], "agent": 10}]},
+          {"after_ms": 1986, "do": [{"move": [8933.00293, -1195.3949, 0], "agent": 11}]},
+          {"after_ms": 820, "do": [{"move": [9069.53711, -1239.46521, 7], "agent": 8}]},
+          {"after_ms": 848, "do": [{"move": [8901, -1160, 0], "agent": 12}]},
+          {"after_ms": 951, "do": [{"move": [9226.03027, -1645.25696, 0], "agent": 10}]},
+          {"after_ms": 1021, "do": [{"move": [9112.90332, -1786.44556, 0], "agent": 12}]},
+          {"after_ms": 198, "do": [{"move": [9115, -2157, 0], "agent": 8}]},
+          {"after_ms": 216, "do": [{"move": [9265, -1755, 10], "agent": 11}]},
+          {
+            "after_ms": 4753,
+            "do": [
+              {
+                "line": [33025, 12953, 60440, 62581, 8855, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 10594, "do": [{"move": [10075, -1965.03674, 0], "agent": 8}]},
+          {
+            "after_ms": 3100,
+            "do": [
+              {"line": [33025, 12954, 53352, 47711, 6951], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 3889, "do": [{"move": [9869.00195, -1916.49402, 10], "agent": 10}]},
+          {"after_ms": 234, "do": [{"move": [9893.87012, -1911.55615, 10], "agent": 12}]},
+          {"after_ms": 867, "do": [{"move": [9960.71094, -1855.03552, 10], "agent": 11}]},
+          {
+            "after_ms": 3016,
+            "do": [
+              {"line": [33025, 12955, 63838, 41797, 32721], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 5989, "do": [{"kill_player": true}]},
+          {
+            "after_ms": 14011,
+            "do": [
+              {"line": [33025, 12958, 45703, 51600, 14406], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 7991,
+            "do": [
+              {"line": [33025, 12959, 50580, 49720, 26912], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8006,
+            "do": [
+              {"line": [33025, 12960, 51727, 50460, 2260], "type": 0, "agent": 12},
+              {"prop": [22, 807947025], "agent": 12}
+            ]
+          },
+          {
+            "after_ms": 5990,
+            "do": [
+              {"line": [33025, 12961, 48072, 63998, 11500], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 3537, "do": [{"move": [9286.5752, -1755.8252, 10], "agent": 10}]},
+          {"after_ms": 450, "do": [{"move": [9265, -1755, 10], "agent": 11}]},
+          {"after_ms": 517, "do": [{"move": [9265, -1755, 0], "agent": 12}]},
+          {
+            "after_ms": 3502,
+            "do": [
+              {"line": [33025, 12962, 37146, 35606, 23227], "type": 0, "agent": 12},
+              {"prop": [22, 807947025], "agent": 12}
+            ]
+          },
+          {
+            "after_ms": 8010,
+            "do": [
+              {"line": [33025, 12963, 57741, 52620, 21348], "type": 0, "agent": 9},
+              {"prop": [22, 807947025], "agent": 9}
+            ]
+          },
+          {"after_ms": 483, "do": [{"move": [8874.33984, -2239.55322, 0], "agent": 12}]},
+          {
+            "after_ms": 7503,
+            "do": [
+              {"line": [33025, 12964, 64277, 58857, 24945], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8006,
+            "do": [
+              {"line": [33025, 12965, 34576, 57590, 486], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8030,
+            "do": [
+              {"skill": 1506, "slot": 0, "profession": 10},
+              {"skill": 1490, "slot": 1, "profession": 10},
+              {"skill": 1, "slot": 0, "profession": 1},
+              {"skill": 322, "slot": 1, "profession": 1},
+              {"skill": 394, "slot": 0, "profession": 2},
+              {"skill": 446, "slot": 1, "profession": 2},
+              {"skill": 281, "slot": 0, "profession": 3},
+              {"skill": 296, "slot": 1, "profession": 3},
+              {"skill": 2, "slot": 2},
+              {"line": [33025, 12966, 44236, 53131, 15416], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 13972,
+            "do": [
+              {
+                "line": [33025, 12968, 60446, 59099, 27514, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 7991,
+            "do": [
+              {"line": [33025, 12969, 42566, 36755, 24700], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 9811, "do": [{"move": [9265, -2313, 0], "agent": 8}]},
+          {"after_ms": 4769, "do": [{"move": [9159.69629, -2387.17822, 0], "agent": 10}]},
+          {"after_ms": 451, "do": [{"move": [8974.87207, -2383.87476, 0], "agent": 11}]},
+          {
+            "after_ms": 465,
+            "do": [
+              {
+                "line": [33025, 12970, 48972, 48438, 11994, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8},
+              {"open": 10185},
+              {"objective_add": 551},
+              {"quest_stage": [675, 3]}
+            ]
+          },
+          {"after_ms": 435, "do": [{"move": [9160.61914, -1176.84521, 0], "agent": 9}]},
+          {"after_ms": 2335, "do": [{"move": [9250.16504, -3088.33081, 0], "agent": 8}]},
+          {"after_ms": 252, "do": [{"move": [9171.58008, -1919.83789, 0], "agent": 9}]},
+          {"after_ms": 734, "do": [{"move": [9064.74707, -2999.33179, 0], "agent": 12}]},
+          {"after_ms": 1116, "do": [{"move": [9229, -2987, 0], "agent": 10}]},
+          {"after_ms": 286, "do": [{"move": [9229, -2987, 0], "agent": 11}]},
+          {"after_ms": 215, "do": [{"move": [9736.53125, -3639.85986, 0], "agent": 8}]},
+          {"after_ms": 600, "do": [{"move": [9471.76562, -3607.61987, 0], "agent": 12}]},
+          {"after_ms": 50, "do": [{"move": [9181.85449, -2710.68701, 11], "agent": 9}]},
+          {"after_ms": 1122, "do": [{"move": [9812.6377, -3588.60034, 0], "agent": 10}]},
+          {"after_ms": 514, "do": [{"move": [9699.01953, -3678.7395, 0], "agent": 11}]},
+          {"after_ms": 616, "do": [{"move": [9522.31055, -3319.61694, 0], "agent": 9}]},
+          {"after_ms": 33, "do": [{"move": [10152.6816, -4383.35938, 0], "agent": 8}]},
+          {"after_ms": 52, "do": [{"move": [9819.34375, -4221.48584, 0], "agent": 12}]},
+          {"after_ms": 1803, "do": [{"move": [10266.7109, -4336.25586, 0], "agent": 10}]},
+          {"after_ms": 531, "do": [{"move": [10111.1895, -4447.12842, 0], "agent": 11}]},
+          {"after_ms": 451, "do": [{"move": [10088.9619, -4815.80811, 0], "agent": 12}]},
+          {"after_ms": 168, "do": [{"move": [10016.5703, -4039.77563, 0], "agent": 9}]},
+          {"after_ms": 50, "do": [{"move": [10400.2754, -5193.40283, 0], "agent": 8}]},
+          {"after_ms": 1768, "do": [{"move": [10444.3604, -5095.25049, 0], "agent": 10}]},
+          {"after_ms": 516, "do": [{"move": [10273.9043, -5170.09131, 0], "agent": 11}]},
+          {
+            "after_ms": 116,
+            "do": [
+              {"line": [33025, 12971, 57031, 52346, 4505], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 51, "do": [{"move": [10327.6211, -4689.14404, 0], "agent": 9}]},
+          {"after_ms": 951, "do": [{"move": [10148.7148, -5593.20215, 0], "agent": 12}]},
+          {"after_ms": 1039, "do": [{"move": [10430.6133, -5773.00977, 0], "agent": 10}]},
+          {"after_ms": 146, "do": [{"move": [10245.2031, -5773.00977, 0], "agent": 11}]},
+          {"after_ms": 367, "do": [{"move": [10455.4883, -5835.76855, 0], "agent": 8}]},
+          {"after_ms": 34, "do": [{"move": [10491.3574, -5401.45654, 0], "agent": 9}]},
+          {"after_ms": 3068, "do": [{"move": [10398.4531, -6224.60645, 0], "agent": 9}]},
+          {"after_ms": 352, "do": [{"move": [10196.1748, -6483.22363, 0], "agent": 8}]},
+          {"after_ms": 331, "do": [{"move": [10103.083, -6322.45361, 0], "agent": 12}]},
+          {"after_ms": 751, "do": [{"move": [10111, -6361, 0], "agent": 10}]},
+          {"after_ms": 655, "do": [{"move": [10111, -6361, 0], "agent": 11}]},
+          {
+            "after_ms": 394,
+            "do": [
+              {"line": [33025, 12972, 41848, 35569, 13939], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8},
+              {"move": [9785.5127, -6545.0874, 9], "agent": 9}
+            ]
+          },
+          {"after_ms": 703, "do": [{"move": [9456.89258, -6626.01416, 9], "agent": 12}]},
+          {"after_ms": 266, "do": [{"move": [9503.70312, -6609.27002, 9], "agent": 10}]},
+          {"after_ms": 667, "do": [{"move": [9440.20312, -6631.98145, 9], "agent": 11}]},
+          {"after_ms": 373, "do": [{"move": [9519.0127, -6773.54297, 9], "agent": 8}]},
+          {"after_ms": 2497, "do": [{"move": [9125.21387, -6800.19287, 9], "agent": 9}]},
+          {"after_ms": 1483, "do": [{"line": [33025, 12974, 52286, 40216, 18763], "type": 0, "agent": 9}]},
+          {
+            "after_ms": 685,
+            "do": [{"move": [8758, -6876, 0], "agent": 11}, {"move": [8758, -6876, 0], "agent": 12}]
+          },
+          {"after_ms": 853, "do": [{"move": [8790.01758, -6965.86768, 0], "agent": 10}]},
+          {"after_ms": 465, "do": [{"move": [8843.13965, -7114.97119, 0], "agent": 8}]},
+          {"after_ms": 520, "do": [{"move": [8691.39941, -7366.81592, 0], "agent": 9}]},
+          {"after_ms": 198, "do": [{"move": [8305.00586, -7277.81641, 0], "agent": 12}]},
+          {"after_ms": 849, "do": [{"move": [8362.34473, -7470.56641, 0], "agent": 10}]},
+          {"after_ms": 217, "do": [{"move": [8140.81006, -7516.76025, 0], "agent": 11}]},
+          {"after_ms": 784, "do": [{"move": [8340.30078, -7684.90283, 0], "agent": 8}]},
+          {"after_ms": 84, "do": [{"move": [8305.10352, -7844.229, 0], "agent": 9}]},
+          {"after_ms": 50, "do": [{"move": [7913.11621, -7732.77393, 0], "agent": 12}]},
+          {"after_ms": 4492, "do": [{"move": [8789, -7157, 0], "agent": 8}]},
+          {"after_ms": 1038, "do": [{"move": [7770.0332, -8129.82959, 0], "agent": 10}]},
+          {"after_ms": 495, "do": [{"move": [7762.03857, -8012.07812, 0], "agent": 11}]},
+          {"after_ms": 748, "do": [{"move": [7600.20166, -8303.6084, 0], "agent": 12}]},
+          {"after_ms": 501, "do": [{"move": [8366.75391, -7641.67139, 0], "agent": 8}]},
+          {"after_ms": 2502, "do": [{"move": [7956.49316, -8312.27734, 0], "agent": 8}]},
+          {"after_ms": 3403, "do": [{"move": [7719.42432, -8928.15039, 0], "agent": 8}]},
+          {"after_ms": 250, "do": [{"move": [7599, -8810, 0], "agent": 11}]},
+          {"after_ms": 100, "do": [{"move": [7662.19971, -8752.44336, 0], "agent": 10}]},
+          {"after_ms": 267, "do": [{"move": [7776.61279, -8697.39258, 0], "agent": 9}]},
+          {"after_ms": 1184, "do": [{"move": [7483, -9025, 0], "agent": 12}]},
+          {"after_ms": 951, "do": [{"move": [7296.23291, -9287.26758, 0], "agent": 11}]},
+          {"after_ms": 52, "do": [{"move": [7188.02588, -9338.44336, 0], "agent": 12}]},
+          {"after_ms": 351, "do": [{"move": [7534.66455, -9375.37988, 0], "agent": 9}]},
+          {"after_ms": 213, "do": [{"move": [7473.25195, -9316.81836, 0], "agent": 10}]},
+          {"after_ms": 283, "do": [{"move": [7352, -9682, 0], "agent": 9}]}
+        ]
+      },
+      {
+        "name": "check_675",
+        "steps": [
+          {
+            "after_ms": 0,
+            "when": [
+              {"quest": 675, "state": "active", "stage": 3},
+              {"flag": "dead_17"},
+              {"flag": "dead_18"},
+              {"flag": "dead_19"},
+              {"flag": "dead_20"},
+              {"flag": "dead_21"},
+              {"flag": "dead_22"}
+            ],
+            "do": [{"script": "last_675"}]
+          }
+        ]
+      },
+      {
+        "name": "last_675",
+        "steps": [
+          {
+            "after_ms": 6,
+            "do": [
+              {"stop": true, "agent": 8},
+              {"quest_stage": [675, 4]},
+              {"move": [7140.44336, -9483.73535, 0], "agent": 12}
+            ]
+          },
+          {
+            "after_ms": 262,
+            "do": [
+              {
+                "line": [33025, 12975, 55247, 39073, 1827, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 806608701], "agent": 8}
+            ]
+          },
+          {"after_ms": 35, "do": [{"move": [7203.70117, -9560.84961, 0], "agent": 11}]},
+          {"after_ms": 133, "do": [{"move": [7382.12012, -9573.3623, 0], "agent": 10}]},
+          {"after_ms": 4570, "do": [{"move": [7121.02734, -10027.9863, 0], "agent": 9}]},
+          {
+            "after_ms": 417,
+            "do": [
+              {"move": [6690.60986, -9978.01367, 0], "agent": 11},
+              {"move": [6851.31836, -9990.69922, 0], "agent": 10}
+            ]
+          },
+          {
+            "after_ms": 8043,
+            "do": [
+              {"move": [7140.15039, -9387.40723, 0], "agent": 11},
+              {"move": [7279.86621, -9384.18945, 0], "agent": 10}
+            ]
+          },
+          {"after_ms": 532, "do": [{"move": [7494.92041, -9386.11035, 0], "agent": 9}]},
+          {
+            "after_ms": 1266,
+            "do": [
+              {
+                "npc_chat": [33025, 12906, 36108, 43160, 343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "agent": 8
+              }
+            ]
+          },
+          {"after_ms": 686, "do": [{"move": [7565.59473, -8871.91504, 0], "agent": 12}]},
+          {"after_ms": 101, "do": [{"move": [7599, -8810, 0], "agent": 10}]},
+          {"after_ms": 633, "do": [{"move": [7593.46143, -8820.26562, 0], "agent": 11}]},
+          {"after_ms": 1319, "do": [{"move": [7789.62695, -8567.91797, 0], "agent": 9}]},
+          {"after_ms": 33, "do": [{"move": [7683.29053, -8447.12012, 0], "agent": 10}]},
+          {"after_ms": 465, "do": [{"move": [7633.99658, -8379.88574, 0], "agent": 11}]},
+          {"after_ms": 34, "do": [{"move": [7580.25635, -8283.20801, 0], "agent": 12}]}
+        ]
+      },
+      {
+        "name": "call_4916",
+        "repeat_from": 1,
+        "steps": [
+          {
+            "after_ms": 9911,
+            "when": [{"quest": 675, "state": "absent"}],
+            "do": [
+              {
+                "npc_chat": [33025, 12905, 52203, 37427, 19866, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "agent": 8
+              }
+            ]
+          },
+          {
+            "after_ms": 10000,
+            "when": [{"quest": 675, "state": "absent"}],
+            "do": [
+              {
+                "npc_chat": [33025, 12905, 52203, 37427, 19866, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "agent": 8
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "idle_hints",
+        "steps": [
+          {
+            "after_ms": 6913,
+            "when": [{"flag": "talked", "set": false}],
+            "do": [
+              {"hint": {"id": 9, "texts": [[2571, 41590, 63870, 26499], [], []], "values": [15, 87201, 0, 0, 18]}},
+              {
+                "hint": {
+                  "id": 24,
+                  "texts": [
+                    [33026, 14910, 37799, 52052, 32661],
+                    [33026, 14911, 46466, 44419, 22476],
+                    [33026, 14912, 55720, 45578, 29337]
+                  ],
+                  "values": [15, 0, 0, 0, 18],
+                  "when": [{"quest": 675, "state": "absent"}]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "accept_675",
+        "steps": [
+          {"after_ms": 1970, "do": [{"npc_name": [33025, 15610, 51594, 52165, 28545], "agent": 13}]},
+          {
+            "after_ms": 417,
+            "do": [
+              {
+                "line": [33025, 12923, 34619, 35777, 14760, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {"after_ms": 4655, "do": [{"move": [10352, 6591, 0], "agent": 11}]},
+          {"after_ms": 985, "do": [{"move": [10446, 6527, 0], "agent": 10}]},
+          {"after_ms": 516, "do": [{"move": [10222, 6592, 0], "agent": 12}]},
+          {"after_ms": 3003, "do": [{"rotate": -1.01526499, "agent": 12}]},
+          {"after_ms": 799, "do": [{"rotate": -1.62823868, "agent": 11}]},
+          {
+            "after_ms": 49,
+            "do": [
+              {
+                "hint": {
+                  "id": 21,
+                  "texts": [
+                    [2501, 37802, 56808, 14240],
+                    [33026, 14869, 59752, 54917, 31995],
+                    [33026, 14870, 49456, 62197, 5373]
+                  ],
+                  "values": [15, 22400, 382362, 382366, 18]
+                }
+              },
+              {
+                "line": [33025, 12924, 56299, 54010, 21746, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"flag_set": "talk_4916_1"},
+              {"prop": [22, 807947025], "agent": 8},
+              {"script": "remind_4916_1"}
+            ]
+          },
+          {"after_ms": 618, "do": [{"rotate": -2.21593142, "agent": 10}]}
+        ]
+      },
+      {
+        "name": "remind_4916_1",
+        "repeat_from": 1,
+        "steps": [
+          {
+            "after_ms": 14994,
+            "when": [{"flag": "talk_4916_1"}],
+            "do": [
+              {
+                "npc_chat": [33025, 12906, 36108, 43160, 343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "agent": 8
+              }
+            ]
+          },
+          {
+            "after_ms": 15013,
+            "when": [{"flag": "talk_4916_1"}],
+            "do": [
+              {
+                "npc_chat": [33025, 12906, 36108, 43160, 343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "agent": 8
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "talk_675_1",
+        "steps": [
+          {"after_ms": 4118, "do": [{"prop": [22, 924623173], "agent": 8}]},
+          {
+            "after_ms": 3001,
+            "do": [
+              {"line": [33025, 12926, 61809, 57656, 7472], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 6438,
+            "do": [
+              {
+                "hint": {
+                  "id": 20,
+                  "texts": [
+                    [2500, 58878, 33475, 15242],
+                    [33026, 14867, 41399, 55297, 11738],
+                    [33026, 14868, 37472, 48278, 25139]
+                  ],
+                  "values": [15, 22398, 382360, 382364, 18]
+                }
+              },
+              {"line": [33025, 12927, 54846, 36299, 29274], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8007,
+            "do": [
+              {
+                "hint": {
+                  "id": 26,
+                  "texts": [
+                    [33026, 14916, 43196, 53905, 7662],
+                    [33026, 14917, 35723, 62417, 304],
+                    [33026, 14918, 41909, 36708, 32161]
+                  ],
+                  "values": [15, 0, 0, 0, 18]
+                }
+              },
+              {"line": [33025, 12928, 43211, 43571, 22324], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ],
+            "when": [{"flag": "chest_item_equipped"}],
+            "retry_ms": 1000
+          },
+          {
+            "after_ms": 7991,
+            "do": [
+              {"line": [33025, 12929, 65373, 55186, 32101], "type": 0, "agent": 8},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8505,
+            "do": [
+              {
+                "line": [33025, 12930, 63254, 45874, 2053, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 8008,
+            "do": [
+              {
+                "line": [33025, 12931, 61888, 42926, 14770, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1,
+                "agent": 8
+              },
+              {"flag_set": "talk_4916_2"},
+              {"prop": [22, 807947025], "agent": 8}
+            ]
+          },
+          {
+            "after_ms": 3003,
+            "do": [
+              {"speech": [33025, 12932, 60513, 50258, 532], "agent": 10},
+              {"speech": [33025, 12933, 33436, 35354, 2953], "agent": 11},
+              {"speech": [33025, 12934, 41032, 60268, 21102], "agent": 12}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "point_chest",
+        "repeat_from": 1,
+        "steps": [
+          {
+            "after_ms": 10005,
+            "when": [{"flag": "chest_item_equipped", "set": false}],
+            "do": [{"unk146": [4718696, 4294901760, 0]}]
+          },
+          {
+            "after_ms": 10000,
+            "when": [{"flag": "chest_item_equipped", "set": false}],
+            "do": [{"unk146": [4718696, 4294901760, 0]}]
+          }
+        ]
+      }
+    ],
+    "npcs": [
+      {
+        "npc_id": 4916,
+        "markers": [
+          {"when": [{"flag": "talk_4916_1"}], "marker": 3},
+          {"when": [{"flag": "talk_4916_2"}], "marker": 3},
+          {"when": [{"quest": 675, "state": "absent"}], "marker": 5},
+          {"when": [{"quest": 675, "state": "active", "stage": 4}], "marker": 4},
+          {"when": [{"quest": 675, "state": "completed"}, {"quest": 676, "state": "absent"}], "marker": 5}
+        ],
+        "dialogs": [
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "absent"}],
+            "do": [{"prop": [11, 5]}, {"script": "call_4916"}],
+            "body": [10982, 63947, 59705, 24018, 266, 33025, 12902, 36825, 60117, 6858, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 1],
+            "buttons": [
+              {"icon": 18, "dialog_id": "0x0082A303", "label": [33025, 11701, 44636, 60847, 11003]},
+              {"icon": 18, "dialog_id": "0x0082A503", "label": [33025, 11687, 52452, 63448, 7883]}
+            ]
+          },
+          {
+            "dialog_id": "0x0082A303",
+            "when": [{"quest": 675, "state": "absent"}],
+            "body": [33025, 11728, 62144, 65477, 25075, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 263, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 2256, 2, 263],
+            "buttons": [
+              {"icon": 16, "dialog_id": "0x0082A301", "label": [33025, 11739, 51086, 52332, 16984]},
+              {"icon": 17, "dialog_id": "0x0082A302", "label": [33025, 11740, 40766, 46478, 9987]}
+            ]
+          },
+          {
+            "dialog_id": "0x0082A301",
+            "when": [{"quest": 675, "state": "absent"}],
+            "do": [
+              {"mission_stream_start": true},
+              {"objective_complete": 546},
+              {"chat": [2014, 59982, 43183, 28360]},
+              {"objective_add": 547},
+              {"objective_add": 548},
+              {"prop": [11, 5]},
+              {"chat": [1991, 266, 33025, 11701, 44636, 60847, 11003, 1]},
+              {"quest_add": 675},
+              {"script": "accept_675"},
+              {"flag_set": "tutorial_675"}
+            ]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "stage": 4}],
+            "do": [{"prop": [11, 4]}],
+            "body": [33025, 11752, 34283, 37813, 12393, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 2256],
+            "buttons": [{"icon": 23, "dialog_id": "0x0082A307", "label": [10975, 59449, 46843, 6569]}]
+          },
+          {
+            "dialog_id": "0x0082A307",
+            "when": [{"quest": 675, "state": "active", "stage": 4}],
+            "do": [
+              {"objective_complete": 547},
+              {"chat": [2014, 59982, 43183, 28360]},
+              {"quest_complete": 675},
+              {"chat": [1992, 55226, 42363, 9363, 266, 33025, 11701, 44636, 60847, 11003, 1]},
+              {"quest_reward": 675, "xp": 2000}
+            ]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "stage": 0}, {"flag": "talk_4916_1"}],
+            "do": [{"flag_clear": "talk_4916_1"}],
+            "after": [
+              {
+                "line": [33025, 12925, 39654, 46333, 30816, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1],
+                "type": 1
+              },
+              {"script": "talk_675_1"},
+              {"script": "point_chest"}
+            ],
+            "after_turn": [{"rotate": 2.14195132}]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "stage": 0}, {"flag": "talk_4916_2"}],
+            "do": [{"flag_clear": "talk_4916_2"}, {"quest_stage": [675, 1]}],
+            "after": [
+              {"line": [33025, 19004, 59553, 47981, 11029], "type": 0},
+              {"prop": [22, 807947025]},
+              {"script": "travel_675"}
+            ]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "stage": 0}, {"flag": "tutorial_675", "set": false}],
+            "do": [{"flag_set": "tutorial_675"}, {"quest_stage": [675, 1]}],
+            "after": [
+              {"line": [33025, 19004, 59553, 47981, 11029], "type": 0},
+              {"prop": [22, 807947025]},
+              {"script": "travel_675"}
+            ]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "stage": 1}, {"flag": "tutorial_675", "set": false}],
+            "do": [{"flag_set": "tutorial_675"}],
+            "after": [{"script": "advance_675"}]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active", "min_stage": 3}, {"flag": "tutorial_675", "set": false}],
+            "do": [
+              {"flag_set": "tutorial_675"},
+              {"skill": 1506, "slot": 0, "profession": 10},
+              {"skill": 1490, "slot": 1, "profession": 10},
+              {"skill": 1, "slot": 0, "profession": 1},
+              {"skill": 322, "slot": 1, "profession": 1},
+              {"skill": 394, "slot": 0, "profession": 2},
+              {"skill": 446, "slot": 1, "profession": 2},
+              {"skill": 281, "slot": 0, "profession": 3},
+              {"skill": 296, "slot": 1, "profession": 3},
+              {"skill": 2, "slot": 2}
+            ],
+            "body": [10982, 63947, 59705, 24018, 266, 33025, 12904, 39101, 48538, 29929, 1],
+            "buttons": [{"icon": 22, "dialog_id": "0x0082A305", "label": [33025, 11701, 44636, 60847, 11003]}]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "active"}],
+            "body": [10982, 63947, 59705, 24018, 266, 33025, 12904, 39101, 48538, 29929, 1],
+            "buttons": [{"icon": 22, "dialog_id": "0x0082A305", "label": [33025, 11701, 44636, 60847, 11003]}]
+          },
+          {
+            "dialog_id": "0x0082A305",
+            "when": [{"quest": 675, "state": "active"}],
+            "body": [33025, 11751, 64647, 63432, 17899]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "completed"}, {"quest": 676, "state": "absent"}],
+            "do": [{"prop": [11, 5]}],
+            "body": [33025, 12008, 33438, 54856, 29760, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 263, 2, 10984, 59348, 58828, 13938, 2, 33025, 1605, 53376, 33454, 24278, 266, 33025, 14504, 1, 2, 263],
+            "buttons": [
+              {"icon": 16, "dialog_id": "0x0082A401", "label": [33025, 12009, 36082, 45282, 1993]},
+              {"icon": 17, "dialog_id": "0x0082A402", "label": [33025, 12010, 56370, 49176, 10606]}
+            ]
+          },
+          {
+            "dialog_id": "0x0082A401",
+            "when": [{"quest": 675, "state": "completed"}, {"quest": 676, "state": "absent"}],
+            "do": [
+              {"mission_stream_start": true},
+              {"objective_add": 549},
+              {"chat": [1991, 266, 33025, 11868, 50836, 46367, 21856, 1]},
+              {"quest_add": 676}
+            ]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 676, "state": "active"}],
+            "body": [10982, 63947, 59705, 24018, 266, 33025, 12904, 39101, 48538, 29929, 1],
+            "buttons": [{"icon": 22, "dialog_id": "0x0082A405", "label": [33025, 11868, 50836, 46367, 21856]}]
+          },
+          {
+            "dialog_id": "0x0082A405",
+            "when": [{"quest": 676, "state": "active"}],
+            "body": [33025, 12011, 58996, 54222, 20556]
+          }
+        ]
+      },
+      {
+        "npc_id": 4528,
+        "dialogs": [
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 675, "state": "absent"}],
+            "body": [33025, 12908, 49288, 59616, 6942, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1]
+          },
+          {
+            "dialog_id": "0x00000000",
+            "speech": [33025, 12908, 49288, 59616, 6942, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1]
+          }
+        ]
+      },
+      {
+        "npc_id": 4860,
+        "dialogs": [{"dialog_id": "0x00000000", "speech": [33025, 12914, 55525, 58471, 17736]}]
+      },
+      {
+        "npc_id": 4860,
+        "agent": 10,
+        "dialogs": [{"dialog_id": "0x00000000", "speech": [33025, 12911, 59086, 61019, 14122]}]
+      },
+      {
+        "npc_id": 4861,
+        "dialogs": [{"dialog_id": "0x00000000", "speech": [33025, 12917, 41986, 52247, 11590]}]
+      },
+      {
+        "npc_id": 4751,
+        "markers": [{"when": [{"quest": 676, "state": "active", "stage": 0}], "marker": 3}],
+        "dialogs": [
+          {
+            "dialog_id": "0x00000000",
+            "when": [{"quest": 676, "state": "active", "stage": 0}],
+            "body": [10982, 63947, 59705, 24018, 266, 33025, 15612, 47716, 64253, 25538, 1],
+            "buttons": [{"icon": 21, "dialog_id": "0x0082A404", "label": [33025, 11868, 50836, 46367, 21856]}]
+          },
+          {
+            "dialog_id": "0x0082A404",
+            "when": [{"quest": 676, "state": "active", "stage": 0}],
+            "body": [33025, 12012, 41622, 48493, 18835],
+            "buttons": [{"icon": 24, "dialog_id": "0x00000084", "label": [33025, 15611, 48352, 58003, 30450]}]
+          },
+          {
+            "dialog_id": "0x00000084",
+            "when": [{"quest": 676, "state": "active", "stage": 0}],
+            "body": [33025, 15613, 56487, 48335, 2977],
+            "buttons": [
+              {"icon": 24, "dialog_id": "0x00000085", "label": [33025, 5077, 35656, 53999, 32346]},
+              {"icon": 25, "dialog_id": "0x00000086", "label": [33025, 5078, 51731, 56393, 1159]}
+            ]
+          },
+          {
+            "dialog_id": "0x00000085",
+            "when": [{"quest": 676, "state": "active", "stage": 0}],
+            "do": [{"quest_stage": [676, 1]}, {"show_map": 544}, {"transfer": 556}]
+          }
+        ]
+      }
+    ],
+    "on_talk": [{"flag_set": "talked"}],
+    "on_death": [
+      {"on": "death", "agent": 14, "do": [{"script": "kill_14"}]},
+      {"on": "death", "agent": 15, "do": [{"script": "kill_15"}]},
+      {
+        "on": "removed",
+        "agent": 14,
+        "do": [{"open": 3}, {"script": "complete_548"}, {"script": "post_675"}]
+      },
+      {"on": "death", "agent": 17, "do": [{"flag_set": "dead_17"}, {"script": "check_675"}]},
+      {"on": "death", "agent": 18, "do": [{"flag_set": "dead_18"}, {"script": "check_675"}]},
+      {"on": "death", "agent": 19, "do": [{"flag_set": "dead_19"}, {"script": "check_675"}]},
+      {"on": "death", "agent": 20, "do": [{"flag_set": "dead_20"}, {"script": "check_675"}]},
+      {"on": "death", "agent": 21, "do": [{"flag_set": "dead_21"}, {"script": "check_675"}]},
+      {"on": "death", "agent": 22, "do": [{"flag_set": "dead_22"}, {"script": "check_675"}]}
+    ],
+    "on_item": [
+      {
+        "on": "pickup",
+        "model_id": 15591,
+        "do": [
+          {
+            "hint": {
+              "id": 14,
+              "texts": [
+                [2564, 61308, 39740, 15988],
+                [33026, 14882, 34302, 50335, 29266],
+                [33026, 14883, 52722, 35525, 13488]
+              ],
+              "values": [15, 0, 0, 0, 18],
+              "when": [{"quest": 675, "state": "active"}]
+            }
+          }
+        ]
+      },
+      {
+        "on": "pickup",
+        "model_id": 2982,
+        "do": [
+          {
+            "hint": {
+              "id": 14,
+              "texts": [
+                [2564, 61308, 39740, 15988],
+                [33026, 14882, 34302, 50335, 29266],
+                [33026, 14883, 52722, 35525, 13488]
+              ],
+              "values": [15, 0, 0, 0, 18],
+              "when": [{"quest": 675, "state": "active"}]
+            }
+          }
+        ]
+      },
+      {
+        "on": "pickup",
+        "model_id": 477,
+        "do": [
+          {
+            "hint": {
+              "id": 14,
+              "texts": [
+                [2564, 61308, 39740, 15988],
+                [33026, 14882, 34302, 50335, 29266],
+                [33026, 14883, 52722, 35525, 13488]
+              ],
+              "values": [15, 0, 0, 0, 18],
+              "when": [{"quest": 675, "state": "active"}]
+            }
+          }
+        ]
+      },
+      {
+        "on": "pickup",
+        "model_id": 2787,
+        "do": [
+          {
+            "hint": {
+              "id": 14,
+              "texts": [
+                [2564, 61308, 39740, 15988],
+                [33026, 14882, 34302, 50335, 29266],
+                [33026, 14883, 52722, 35525, 13488]
+              ],
+              "values": [15, 0, 0, 0, 18],
+              "when": [{"quest": 675, "state": "active"}]
+            }
+          }
+        ]
+      },
+      {"on": "equip", "model_id": 15591, "do": [{"flag_set": "chest_item_equipped"}]},
+      {"on": "equip", "model_id": 2982, "do": [{"flag_set": "chest_item_equipped"}]},
+      {"on": "equip", "model_id": 477, "do": [{"flag_set": "chest_item_equipped"}]},
+      {"on": "equip", "model_id": 2787, "do": [{"flag_set": "chest_item_equipped"}]}
+    ]
+  }
+}

@@ -1,5 +1,8 @@
 #pragma once
 
+// The attribute ids of the client (the `attribute` of Gw.exe's skill table and
+// the ids of ATTRIBUTE_INCREASE and AGENT_UPDATE_ATTRIBUTES): a Dervish spent
+// points in 41, 43 and 44 on 490 and a Warrior in 17 to 21 on 544.
 typedef enum Attribute {
     Attribute_FastCasting = 0,
     Attribute_IllusionMagic = 1,
@@ -27,22 +30,23 @@ typedef enum Attribute {
     Attribute_Expertise = 23,
     Attribute_WildernessSurvival = 24,
     Attribute_Marksmanship = 25,
-    Attribute_DaggerMastery = 26,
-    Attribute_DeadlyArts = 27,
-    Attribute_ShadowArts = 28,
-    Attribute_Communing = 29,
-    Attribute_RestorationMagic = 30,
-    Attribute_ChannelingMagic = 31,
-    Attribute_CriticalStrikes = 32,
-    Attribute_SpawningPower = 33,
-    Attribute_SpearMastery = 34,
-    Attribute_Command = 35,
-    Attribute_Motivation = 36,
-    Attribute_Leadership = 37,
-    Attribute_ScytheMastery = 38,
-    Attribute_WindPrayers = 39,
-    Attribute_EarthPrayers = 40,
-    Attribute_Mysticism = 41,
+    // 26 to 28 aren't used.
+    Attribute_DaggerMastery = 29,
+    Attribute_DeadlyArts = 30,
+    Attribute_ShadowArts = 31,
+    Attribute_Communing = 32,
+    Attribute_RestorationMagic = 33,
+    Attribute_ChannelingMagic = 34,
+    Attribute_CriticalStrikes = 35,
+    Attribute_SpawningPower = 36,
+    Attribute_SpearMastery = 37,
+    Attribute_Command = 38,
+    Attribute_Motivation = 39,
+    Attribute_Leadership = 40,
+    Attribute_ScytheMastery = 41,
+    Attribute_WindPrayers = 42,
+    Attribute_EarthPrayers = 43,
+    Attribute_Mysticism = 44,
 
     Attribute_Count,
 } Attribute;

@@ -20,6 +20,11 @@
 #define MAPPERWIN_ID_RECORDED    208
 #define MAPPERWIN_ID_ACTIONS     209
 #define MAPPERWIN_ID_MAP         210
+#define MAPPERWIN_ID_TABS        211
+#define MAPPERWIN_ID_SKILLS      212
+#define MAPPERWIN_ID_SKILLS_FIND 213
+#define MAPPERWIN_ID_SKILLS_MISS 214
+#define MAPPERWIN_ID_SKILLS_ALL  215
 #define MAPPERWIN_MAP_CLASS      "OpenTyriaMapperMap"
 // How far from a dot a click on the map picks it, in pixels at 96 dpi.
 #define MAPPERWIN_PICK_RADIUS    10
@@ -37,7 +42,6 @@ typedef struct MapperWin {
     HWND            stats;
     HWND            saved;
     HWND            error;
-    HWND            maps_title;
     HWND            search;
     HWND            only_recorded;
     // A virtual list (LVS_OWNERDATA): row i shows snapshot->maps[rows[i]].
@@ -47,6 +51,19 @@ typedef struct MapperWin {
     // The column the maps are sorted by and whether it's descending.
     int             sort_column;
     bool            sort_descending;
+    // The tabs over the maps and the skills (see MapperSkills.c). The skills
+    // are a virtual list too: row i shows skills_snapshot->skills[skill_rows[i]].
+    HWND            tabs;
+    HWND            skills_summary;
+    HWND            skills_search;
+    HWND            skills_missing;
+    HWND            skills_all;
+    HWND            skills;
+    MapperSkillSnapshot *skills_snapshot;
+    uint32_t        n_skill_rows;
+    uint32_t        skill_rows[MAPPER_MAX_SKILLS];
+    int             skill_sort_column;
+    bool            skill_sort_descending;
     HWND            actions_title;
     HWND            actions;
     // Which rows of `actions` got something the map still needed.
@@ -185,8 +202,8 @@ static void MapperWin_Layout(void)
 
     MoveWindow(win->activity, pad, y, width, MapperWin_Px(18), TRUE);
     y += MapperWin_Px(20);
-    MoveWindow(win->stats, pad, y, width, MapperWin_Px(54), TRUE);
-    y += MapperWin_Px(56);
+    MoveWindow(win->stats, pad, y, width, MapperWin_Px(72), TRUE);
+    y += MapperWin_Px(74);
     MoveWindow(win->saved, pad, y, width, MapperWin_Px(36), TRUE);
     y += MapperWin_Px(38);
     MoveWindow(win->error, pad, y, width, MapperWin_Px(18), TRUE);
@@ -196,13 +213,25 @@ static void MapperWin_Layout(void)
     int lists_h = rc.bottom - pad - hint_h - gap - y - MapperWin_Px(20);
     int left_w = MapperWin_Px(430);
     int right_x = pad + left_w + gap, right_w = width - left_w - gap;
-    MoveWindow(win->maps_title, pad, y, left_w, MapperWin_Px(18), TRUE);
+    // The tabs above the maps or the skills.
+    int tabs_h = MapperWin_Px(26);
+    MoveWindow(win->tabs, pad, y - MapperWin_Px(4), left_w, tabs_h, TRUE);
     MoveWindow(win->actions_title, right_x, y, right_w, MapperWin_Px(18), TRUE);
     y += MapperWin_Px(20);
+    int left_y = y - MapperWin_Px(20) + tabs_h + gap - MapperWin_Px(4);
+    int left_h = y + lists_h - left_y;
     int recorded_w = MapperWin_Px(120);
-    MoveWindow(win->search, pad, y, left_w - recorded_w - gap, row, TRUE);
-    MoveWindow(win->only_recorded, pad + left_w - recorded_w, y, recorded_w, row, TRUE);
-    MoveWindow(win->maps, pad, y + row + gap, left_w, lists_h - row - gap, TRUE);
+    MoveWindow(win->search, pad, left_y, left_w - recorded_w - gap, row, TRUE);
+    MoveWindow(win->only_recorded, pad + left_w - recorded_w, left_y, recorded_w, row, TRUE);
+    MoveWindow(win->maps, pad, left_y + row + gap, left_w, left_h - row - gap, TRUE);
+    int summary_h = MapperWin_Px(64);
+    MoveWindow(win->skills_summary, pad, left_y, left_w, summary_h, TRUE);
+    int missing_w = MapperWin_Px(170), all_w = MapperWin_Px(80);
+    int skills_y = left_y + summary_h + gap;
+    MoveWindow(win->skills_search, pad, skills_y, left_w - missing_w - all_w - 2 * gap, row, TRUE);
+    MoveWindow(win->skills_missing, pad + left_w - missing_w - all_w - gap, skills_y, missing_w, row, TRUE);
+    MoveWindow(win->skills_all, pad + left_w - all_w, skills_y, all_w, row, TRUE);
+    MoveWindow(win->skills, pad, skills_y + row + gap, left_w, left_y + left_h - skills_y - row - gap, TRUE);
     // Room for every action without a scroll bar.
     int actions_h = MapperWin_Px(24 + MAPPER_MAX_ACTIONS * 19);
     MoveWindow(win->actions, right_x, y, right_w, actions_h, TRUE);
@@ -336,6 +365,112 @@ static void MapperWin_MapCell(NMLVDISPINFOA *disp)
     case 3:
         stbsp_snprintf(item->pszText, item->cchTextMax, info->recorded ? "%u" : "", info->n_needs);
         break;
+    }
+}
+
+// The maps or the skills under the tabs.
+static void MapperWin_ShowPage(void)
+{
+    MapperWin *win = &g_MapperWin;
+    bool skills = TabCtrl_GetCurSel(win->tabs) == 1;
+    int maps_cmd = skills ? SW_HIDE : SW_SHOW, skills_cmd = skills ? SW_SHOW : SW_HIDE;
+    ShowWindow(win->search, maps_cmd);
+    ShowWindow(win->only_recorded, maps_cmd);
+    ShowWindow(win->maps, maps_cmd);
+    ShowWindow(win->skills_summary, skills_cmd);
+    ShowWindow(win->skills_search, skills_cmd);
+    ShowWindow(win->skills_missing, skills_cmd);
+    ShowWindow(win->skills_all, skills_cmd);
+    ShowWindow(win->skills, skills_cmd);
+}
+
+static int MapperWin_CompareSkills(const void *left, const void *right)
+{
+    const MapperWin *win = &g_MapperWin;
+    const MapperSkillInfo *a = &win->skills_snapshot->skills[*(const uint32_t *)left];
+    const MapperSkillInfo *b = &win->skills_snapshot->skills[*(const uint32_t *)right];
+    int result = 0;
+    switch (win->skill_sort_column) {
+    case 1: result = strcmp(Mapper_ProfessionName(a->profession), Mapper_ProfessionName(b->profession)); break;
+    case 2: result = strcmp(Mapper_SkillTypeName(a->type), Mapper_SkillTypeName(b->type)); break;
+    case 3: result = (a->status > b->status) - (a->status < b->status); break;
+    case 4: result = (a->player_uses > b->player_uses) - (a->player_uses < b->player_uses); break;
+    case 5: result = (a->npc_uses > b->npc_uses) - (a->npc_uses < b->npc_uses); break;
+    case 6: result = (a->effects > b->effects) - (a->effects < b->effects); break;
+    case 7: result = (a->maps > b->maps) - (a->maps < b->maps); break;
+    }
+    if (result == 0) {
+        result = (a->skill_id > b->skill_id) - (a->skill_id < b->skill_id);
+    }
+    return win->skill_sort_descending ? -result : result;
+}
+
+// The skills that pass the search and the check boxes sorted by the column
+// picked, and the summary.
+static void MapperWin_FillSkills(void)
+{
+    MapperWin *win = &g_MapperWin;
+    const MapperSkillSnapshot *snap = win->skills_snapshot;
+    char search[128];
+    GetWindowTextA(win->skills_search, search, sizeof(search));
+    bool missing = Button_GetCheck(win->skills_missing) == BST_CHECKED;
+    bool all = Button_GetCheck(win->skills_all) == BST_CHECKED;
+    uint32_t counts[MapperSkill_PlayerUsed + 1] = {0};
+    uint32_t total = 0;
+    win->n_skill_rows = 0;
+    for (uint32_t idx = 0; idx < snap->n_skills; ++idx) {
+        const MapperSkillInfo *info = &snap->skills[idx];
+        bool player_skill = Mapper_IsPlayerSkill(info);
+        if (player_skill) {
+            ++total;
+            ++counts[info->status];
+        }
+        if ((!all && !player_skill) || (missing && info->status == MapperSkill_PlayerUsed)) {
+            continue;
+        }
+        char name[96];
+        stbsp_snprintf(name, sizeof(name), "%u %s", (unsigned)info->skill_id, info->name);
+        if (MapperWin_Contains(name, search)) {
+            win->skill_rows[win->n_skill_rows++] = idx;
+        }
+    }
+    qsort(win->skill_rows, win->n_skill_rows, sizeof(win->skill_rows[0]), MapperWin_CompareSkills);
+    ListView_SetItemCountEx(win->skills, win->n_skill_rows, LVSICF_NOSCROLL | LVSICF_NOINVALIDATEALL);
+    InvalidateRect(win->skills, NULL, FALSE);
+
+    char text[512];
+    if (snap->error[0] != 0) {
+        stbsp_snprintf(text, sizeof(text), "%s", snap->error);
+    } else if (snap->n_skills == 0) {
+        stbsp_snprintf(text, sizeof(text), "Reading the skills of Gw.exe...");
+    } else {
+        stbsp_snprintf(text, sizeof(text),
+            "%u of the %u skills of the professions were used by the player. %u were only used by an NPC, "
+            "%u only had their effect on the player and %u were refused. A use by the player records the messages "
+            "OpenTyria needs to send for it.",
+            counts[MapperSkill_PlayerUsed], total, counts[MapperSkill_NpcUsed], counts[MapperSkill_EffectSeen],
+            counts[MapperSkill_Refused]);
+    }
+    SetWindowTextA(win->skills_summary, text);
+}
+
+static void MapperWin_SkillCell(NMLVDISPINFOA *disp)
+{
+    MapperWin *win = &g_MapperWin;
+    LVITEMA *item = &disp->item;
+    if (!(item->mask & LVIF_TEXT) || item->iItem < 0 || (uint32_t)item->iItem >= win->n_skill_rows) {
+        return;
+    }
+    const MapperSkillInfo *info = &win->skills_snapshot->skills[win->skill_rows[item->iItem]];
+    switch (item->iSubItem) {
+    case 0: stbsp_snprintf(item->pszText, item->cchTextMax, "%u %s", (unsigned)info->skill_id, info->name); break;
+    case 1: stbsp_snprintf(item->pszText, item->cchTextMax, "%s", Mapper_ProfessionName(info->profession)); break;
+    case 2: stbsp_snprintf(item->pszText, item->cchTextMax, "%s", Mapper_SkillTypeName(info->type)); break;
+    case 3: stbsp_snprintf(item->pszText, item->cchTextMax, "%s", Mapper_SkillStatusName(info->status)); break;
+    case 4: stbsp_snprintf(item->pszText, item->cchTextMax, "%u", info->player_uses); break;
+    case 5: stbsp_snprintf(item->pszText, item->cchTextMax, "%u", info->npc_uses); break;
+    case 6: stbsp_snprintf(item->pszText, item->cchTextMax, "%u", info->effects); break;
+    case 7: stbsp_snprintf(item->pszText, item->cchTextMax, "%u", info->maps); break;
     }
 }
 
@@ -500,6 +635,9 @@ static LRESULT MapperWin_DrawAction(NMLVCUSTOMDRAW *draw)
 static void MapperWin_Refresh(bool force)
 {
     MapperWin *win = &g_MapperWin;
+    if (Mapper_GetSkills(win->skills_snapshot)) {
+        MapperWin_FillSkills();
+    }
     MapperSnapshot *snap = win->snapshot;
     Mapper_GetSnapshot(snap, win->selected);
     if (!force && snap->version == win->version) {
@@ -530,11 +668,15 @@ static void MapperWin_Refresh(bool force)
         stbsp_snprintf(text, sizeof(text),
             "NPC types %u   NPCs and gadgets %u   Gadget models %u   Items %u   Map objects %u\r\n"
             "Instance manifest %s   Spawn point %s   Visits %u\r\n"
-            "Merchants %u (%u with stock)   Dialogs %u from %u NPC%s   Quest givers %u   Cinematics %u",
+            "Merchants %u (%u with stock)   Dialogs %u from %u NPC%s   Quest givers %u   Cinematics %u\r\n"
+            "Quests %u   Skills used %u   NPCs that walked or fought %u (%u fought, %u deaths, %u drops)   Spawned %u   "
+            "Spawn points %u   Exits %u   Map object changes %u   Gadgets used %u",
             info->npc_types, info->agents, info->gadget_models, info->items, info->map_objects,
             info->has_instance_manifest ? "found" : "missing", info->has_spawn_point ? "found" : "missing", info->visits,
             info->merchants, info->merchants_with_stock, info->dialogs, info->dialog_npcs,
-            info->dialog_npcs == 1 ? "" : "s", info->quest_givers, info->cinematics);
+            info->dialog_npcs == 1 ? "" : "s", info->quest_givers, info->cinematics,
+            info->quests, info->skills, info->mobs, info->engaged, info->deaths, info->drops, info->spawned,
+            info->spawn_points, info->exits, info->object_changes, info->gadgets_used);
         if (!info->recorded) {
             stbsp_snprintf(text, sizeof(text), "Nothing was recorded on this map yet. Travel there with the mapper attached.");
         }
@@ -837,8 +979,15 @@ static void MapperWin_Create(HWND hwnd)
     win->stats = MapperWin_Label("");
     win->saved = MapperWin_Label("");
     win->error = MapperWin_Label("");
-    win->maps_title = MapperWin_Label("Maps");
-    SendMessageA(win->maps_title, WM_SETFONT, (WPARAM)win->bold, TRUE);
+    win->tabs = CreateWindowExA(0, WC_TABCONTROLA, "", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP,
+        0, 0, 10, 10, hwnd, (HMENU)(INT_PTR)MAPPERWIN_ID_TABS, GetModuleHandleA(NULL), NULL);
+    SendMessageA(win->tabs, WM_SETFONT, (WPARAM)win->font, TRUE);
+    TCITEMA tab = {0};
+    tab.mask = TCIF_TEXT;
+    tab.pszText = "Maps";
+    TabCtrl_InsertItem(win->tabs, 0, &tab);
+    tab.pszText = "Skills";
+    TabCtrl_InsertItem(win->tabs, 1, &tab);
     win->actions_title = MapperWin_Label("Recent actions");
     SendMessageA(win->actions_title, WM_SETFONT, (WPARAM)win->bold, TRUE);
     win->needs_title = MapperWin_Label("Still needed");
@@ -859,6 +1008,16 @@ static void MapperWin_Create(HWND hwnd)
     static const char *const need_columns[] = { "Kind", "What", "Position", "Distance", "Direction" };
     static const int need_widths[] = { 90, 400, 110, 70, 70 };
     win->needs = MapperWin_List(MAPPERWIN_ID_NEEDS, need_columns, need_widths, 5, 0);
+    win->skills_summary = MapperWin_Label("Reading the skills of Gw.exe...");
+    win->skills_search = CreateWindowExA(WS_EX_CLIENTEDGE, "EDIT", "", WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
+        0, 0, 10, 10, hwnd, (HMENU)(INT_PTR)MAPPERWIN_ID_SKILLS_FIND, GetModuleHandleA(NULL), NULL);
+    SendMessageA(win->skills_search, WM_SETFONT, (WPARAM)win->font, TRUE);
+    SendMessageW(win->skills_search, EM_SETCUEBANNER, TRUE, (LPARAM)L"Skill id or name");
+    win->skills_missing = MapperWin_Control("BUTTON", "Not used by the player yet", BS_AUTOCHECKBOX, MAPPERWIN_ID_SKILLS_MISS);
+    win->skills_all = MapperWin_Control("BUTTON", "All skills", BS_AUTOCHECKBOX, MAPPERWIN_ID_SKILLS_ALL);
+    static const char *const skill_columns[] = { "Skill", "Profession", "Type", "Status", "Player", "NPCs", "Effects", "Maps" };
+    static const int skill_widths[] = { 180, 80, 80, 120, 45, 45, 45, 40 };
+    win->skills = MapperWin_List(MAPPERWIN_ID_SKILLS, skill_columns, skill_widths, 8, LVS_OWNERDATA);
     win->map_view = CreateWindowExA(WS_EX_CLIENTEDGE, MAPPERWIN_MAP_CLASS, "", WS_CHILD | WS_VISIBLE,
         0, 0, 10, 10, hwnd, (HMENU)(INT_PTR)MAPPERWIN_ID_MAP, GetModuleHandleA(NULL), NULL);
     win->hint = MapperWin_Label(
@@ -866,6 +1025,7 @@ static void MapperWin_Create(HWND hwnd)
         "Walk everywhere since only the agents near you are sent. The distance and the direction are from where you are "
         "with north at the top of the game's map.");
     MapperWin_Layout();
+    MapperWin_ShowPage();
 }
 
 static LRESULT CALLBACK MapperWin_WndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
@@ -922,6 +1082,15 @@ static LRESULT CALLBACK MapperWin_WndProc(HWND hwnd, UINT msg, WPARAM wparam, LP
         case MAPPERWIN_ID_RECORDED:
             MapperWin_Refresh(true);
             return 0;
+        case MAPPERWIN_ID_SKILLS_FIND:
+            if (HIWORD(wparam) == EN_CHANGE) {
+                MapperWin_FillSkills();
+            }
+            return 0;
+        case MAPPERWIN_ID_SKILLS_MISS:
+        case MAPPERWIN_ID_SKILLS_ALL:
+            MapperWin_FillSkills();
+            return 0;
         case MAPPERWIN_ID_SAVE:
             Mapper_SaveNow();
             return 0;
@@ -946,6 +1115,21 @@ static LRESULT CALLBACK MapperWin_WndProc(HWND hwnd, UINT msg, WPARAM wparam, LP
         }
         if (hdr->idFrom == MAPPERWIN_ID_ACTIONS && hdr->code == NM_CUSTOMDRAW) {
             return MapperWin_DrawAction((NMLVCUSTOMDRAW *)lparam);
+        }
+        if (hdr->idFrom == MAPPERWIN_ID_TABS && hdr->code == TCN_SELCHANGE) {
+            MapperWin_ShowPage();
+            return 0;
+        }
+        if (hdr->idFrom == MAPPERWIN_ID_SKILLS && hdr->code == LVN_GETDISPINFOA) {
+            MapperWin_SkillCell((NMLVDISPINFOA *)lparam);
+            return 0;
+        }
+        if (hdr->idFrom == MAPPERWIN_ID_SKILLS && hdr->code == LVN_COLUMNCLICK) {
+            int column = ((NMLISTVIEW *)lparam)->iSubItem;
+            win->skill_sort_descending = column == win->skill_sort_column ? !win->skill_sort_descending : column >= 3;
+            win->skill_sort_column = column;
+            MapperWin_FillSkills();
+            return 0;
         }
         if (hdr->idFrom == MAPPERWIN_ID_MAPS && hdr->code == LVN_GETDISPINFOA) {
             MapperWin_MapCell((NMLVDISPINFOA *)lparam);
@@ -989,13 +1173,14 @@ int Gui_MapperRun(int argc, char **argv)
 
     MapperWin *win = &g_MapperWin;
     win->snapshot = calloc(1, sizeof(*win->snapshot));
-    if (win->snapshot == NULL || Mapper_Start(true) != 0) {
+    win->skills_snapshot = calloc(1, sizeof(*win->skills_snapshot));
+    if (win->snapshot == NULL || win->skills_snapshot == NULL || Mapper_Start(true) != 0) {
         MessageBoxA(NULL, "Couldn't start the mapper", "OpenTyria Mapper", MB_OK | MB_ICONERROR);
         return 1;
     }
 
     SetProcessDPIAware();
-    INITCOMMONCONTROLSEX icc = { sizeof(icc), ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES };
+    INITCOMMONCONTROLSEX icc = { sizeof(icc), ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES | ICC_TAB_CLASSES };
     InitCommonControlsEx(&icc);
     HDC screen = GetDC(NULL);
     win->dpi = GetDeviceCaps(screen, LOGPIXELSY);
@@ -1056,5 +1241,6 @@ int Gui_MapperRun(int argc, char **argv)
     DeleteObject(win->bold);
     DeleteObject(win->big);
     free(win->snapshot);
+    free(win->skills_snapshot);
     return 0;
 }

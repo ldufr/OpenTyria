@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 3130,
+  "name_text": "Canthan Guard",
+  "agent_names": ["Zaishen Scout"],
+  "npc_update_properties": [3130,116228,0,1677721600,0,524,1,10,[15872, 55793, 59025, 22122]],
+  "model_files": [158794],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

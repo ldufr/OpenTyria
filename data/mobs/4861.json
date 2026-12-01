@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4861,
+  "name_text": "Sunspear Ranger Recruit",
+  "agent_names": ["Sunspear Recruit"],
+  "npc_update_properties": [4861,116225,0,1677721600,0,524,2,2,[33025, 18063, 38048, 56907, 13780]],
+  "model_files": [270596],
+  "maps": [{"map_id": 490, "agents": 1}, {"map_id": 544, "agents": 2}],
+  "teams": ["play", "nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 18}, {"name": "GAME_SMSG_AGENT_PROJECTILE_LAUNCHED", "agent_field": 1, "prop": 0, "count": 13}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 17, "count": 2}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 7}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 807947025, "max": 807947025, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 55, "min": 0.116666667, "max": 0.116666667, "count": 12}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 3, "max": 3, "count": 6}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

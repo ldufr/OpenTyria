@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "npc_id": 5131,
+  "name_text": "Corsair Spy",
+  "npc_update_properties": [5131,243639,0,1677721600,0,12,1,0,[33025, 18144, 37214, 61523, 3433]],
+  "model_files": [244577],
+  "maps": [{"map_id": 490, "agents": 5}],
+  "teams": ["0x6D6F6E31"],
+  "spawned_during_play": 0,
+  "aggro_distances": [631, 1439, 411, 321, 1088, 622, 651, 1429, 799, 311, 522, 707, 869],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 21}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 17, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 16, "count": 8}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 6}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 38, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 2}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 42, "min": 1, "max": 1, "count": 10}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 4}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 1, "min": 0, "max": 0, "count": 2}],
+  "deaths": 13, "missing_drop_items": 0, "drops": [
+    {"count": 2, "reserved": 0, "item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 3, "model_id": 2511, "quantity": 3, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"}},
+    {"count": 14, "reserved": 0, "item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 2, "model_id": 2511, "quantity": 2, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 4, "model_id": 2511, "quantity": 4, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 230676, "item_type": 2, "dye_tint": 2, "dye_colors": 0, "materials": 452, "unk1": 1, "flags": "0x2E800440", "value": 1, "model_id": 1349, "quantity": 1, "name": [33025,17138,40861,40747,24934], "name_text": "Hooked Axe", "modifiers": ["0x24B80200", "0xA4880503"]}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 14372, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 223, "unk1": 1, "flags": "0x20000440", "value": 1, "model_id": 343, "quantity": 1, "name": [10427], "name_text": "Tall Shield", "modifiers": ["0xA3C80400"]}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 230724, "item_type": 5, "dye_tint": 2, "dye_colors": 0, "materials": 454, "unk1": 1, "flags": "0x22200440", "value": 2, "model_id": 1365, "quantity": 1, "name": [33025,17148,62177,42876,2789], "name_text": "Caged Shortbow", "modifiers": ["0x24B80100", "0x26180000", "0x2698008F", "0xA4880604"]}},
+    {"count": 1, "reserved": 0, "item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 5, "model_id": 2511, "quantity": 5, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"}}
+  ]
+}

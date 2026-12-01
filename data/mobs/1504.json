@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1504,
+  "name_text": "Cynn",
+  "agent_names": ["Cynn"],
+  "npc_update_properties": [1504,116225,0,1677721600,0,524,6,5,[3962, 40514, 42310, 20409]],
+  "model_files": [129983],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

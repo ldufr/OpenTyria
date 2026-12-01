@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "key": "2511",
+  "name_text": "Gold Coin",
+  "definitions": [
+    {"item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 3, "model_id": 2511, "quantity": 3, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 2}
+      ]},
+    {"item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 2, "model_id": 2511, "quantity": 2, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 14},
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 1},
+        {"kind": "ground", "map_id": 490, "count": 1}
+      ]},
+    {"item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 4, "model_id": 2511, "quantity": 4, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 1}
+      ]},
+    {"item": {"file_id": 97552, "item_type": 20, "dye_tint": 0, "dye_colors": 0, "materials": 0, "unk1": 0, "flags": "0x20080001", "value": 5, "model_id": 2511, "quantity": 5, "name": [9504,43306,52724,14954], "name_text": "Gold Coin"},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 1}
+      ]}
+  ]
+}

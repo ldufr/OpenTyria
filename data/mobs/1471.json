@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1471,
+  "name_text": "Weaponsmith",
+  "agent_names": ["Arthur Ayala [Weapons]", "Elias [Weapons]"],
+  "npc_update_properties": [1471,116228,0,1677721600,0,524,3,2,[3927, 40395, 60767, 16391]],
+  "model_files": [116703],
+  "maps": [{"map_id": 148, "agents": 2}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 3}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

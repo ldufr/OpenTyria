@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "1260",
+  "name_text": "Corsair Raiment",
+  "definitions": [
+    {"item": {"file_id": 108204, "item_type": 0, "dye_tint": 0, "dye_colors": 0, "materials": 34, "unk1": 1, "flags": "0x20000642", "value": 1, "model_id": 1260, "quantity": 1, "name": [33025,17121,53565,47803,5105], "name_text": "Corsair Raiment", "modifiers": ["0xA3C80A00"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5119, "count": 2}
+      ]}
+  ]
+}

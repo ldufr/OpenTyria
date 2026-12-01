@@ -153,6 +153,11 @@ int GameSrv_HandleChatCommand(GameSrv *srv, uint16_t player_id, slice_uint16_t m
         } else {
             log_error("Player id %u doesn't have an agent", player_id);
         }
+    } else if (msg.len > 6 && slice_u16_equals_ascii_lit((slice_uint16_t) {msg.ptr, 6}, "quest ", 6)) {
+        slice_uint16_t args = {msg.ptr + 6, msg.len - 6};
+        if (!GameSrv_HandleQuestCommand(srv, player_id, args)) {
+            GameSrv_SendInvalidCommand(srv, player_id);
+        }
     } else {
         GameSrv_SendInvalidCommand(srv, player_id);
     }

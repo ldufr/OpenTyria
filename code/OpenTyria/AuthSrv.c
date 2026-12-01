@@ -1024,7 +1024,11 @@ int AuthSrv_HandleRequestGameInstance(AuthSrv *srv, AuthConnection *conn, AuthCl
         return ERR_OK;
     }
 
-    if (account->current_server_id != 0) {
+    // Map 0 sends the client to its map with INSTANCE_REDIRECT. The client
+    // asks for that map before it leaves map 0.
+    GameSrvMetadata *current = AuthSrvCtrl_GetGameSrvMetadata(srv, account->current_server_id);
+    bool redirected = current != NULL && current->district.map_id == MapId_None;
+    if (account->current_server_id != 0 && !redirected) {
         // @Cleanup: kick the client from the existing server and allow login.
         log_warn("We should kick the user from the server");
         AuthSrv_SendRequestResponse(conn, msg->req_id, GM_ERROR_NETWORK_ERROR);
@@ -1056,6 +1060,7 @@ int AuthSrv_HandleRequestGameInstance(AuthSrv *srv, AuthConnection *conn, AuthCl
     GameSrvMetadata *metadata = &srv->games[idx];
     account->current_server_id = metadata->server_id;
     account->current_player_id = player_token;
+    account->transferred = false;
 
     if (metadata->ctrl_conn == 0) {
         AuthTransfer *transfer = array_push(&metadata->pending_transfers, 1);
@@ -1096,7 +1101,7 @@ void AuthSrvCtrl_SendCompletePlayerTransfer(
     SocketAddr address,
     uint32_t   map_token,
     uint32_t   player_token,
-    uint16_t   map_id)
+    GmDistrict district)
 {
     int err;
 
@@ -1106,17 +1111,53 @@ void AuthSrvCtrl_SendCompletePlayerTransfer(
     msg.CompletePlayerTransfer.address = address;
     msg.CompletePlayerTransfer.map_token = map_token;
     msg.CompletePlayerTransfer.player_token = player_token;
-    msg.CompletePlayerTransfer.map_id = map_id;
+    msg.CompletePlayerTransfer.map_id = district.map_id;
+    msg.CompletePlayerTransfer.map_type = district.map_type;
+    msg.CompletePlayerTransfer.region = district.region;
 
     if ((err = CtrlConn_WriteMessage(conn, &msg, sizeof(msg.CompletePlayerTransfer))) != 0) {
         log_error("Couldn't complete player transfer");
     }
 }
 
-int AuthSrvCtrl_HandlePlayerLeft(AuthSrv *srv, CtrlMsg_PlayerLeft *msg)
+int AuthSrvCtrl_HandlePlayerLeft(AuthSrv *srv, CtrlConnection *conn, CtrlMsg_PlayerLeft *msg)
 {
+    // A player who's sent to another map (INSTANCE_REDIRECT or
+    // TRANSFER_GAME_SERVER_INFO) leaves the old server after the account was
+    // moved to the new one. Only the server the account is on disconnects it.
+    GlobalAccountRegistry *account = AuthSrv_GetAccount(srv, msg->account_id);
+    if (account != NULL && account->current_server_id != 0 && account->current_server_id != conn->server_id) {
+        log_info(
+            "Account %U left server %" PRIu32 " for server %" PRIu32,
+            &msg->account_id, conn->server_id, account->current_server_id);
+        return ERR_OK;
+    }
     AuthSrv_MarkAccountGameDisconnected(srv, msg->account_id);
     return ERR_OK;
+}
+
+// An explorable instance closes once its last player left. Nobody else can
+// join it (AuthSrvCtrl_FindCompatibleGameSrv) so it would only use memory and
+// a thread. The game server quits when its control connection closes.
+void AuthSrvCtrl_CloseInstanceIfEmpty(AuthSrv *srv, CtrlConnection *conn)
+{
+    GameSrvMetadata *metadata = AuthSrvCtrl_GetGameSrvMetadata(srv, conn->server_id);
+    if (metadata == NULL || !MapType_IsExplorable(metadata->district.map_type) ||
+        metadata->pending_transfers.len != 0)
+    {
+        return;
+    }
+    size_t n_accounts = stbds_hmlenu(srv->accounts);
+    for (size_t idx = 0; idx < n_accounts; ++idx) {
+        if (srv->accounts[idx].current_server_id == metadata->server_id) {
+            return;
+        }
+    }
+
+    log_info("Closing the empty instance of map %" PRIu16 " (server %" PRIu32 ")", metadata->district.map_id, metadata->server_id);
+    array_free(&metadata->pending_transfers);
+    stbds_hmdel(srv->games, metadata->server_id);
+    AuthSrv_CloseCtrlConnection(srv, conn);
 }
 
 int AuthSrvCtrl_HandlerStartPlayerTransfer(AuthSrv *srv, CtrlConnection *conn, CtrlMsg_StartPlayerTransfer *msg)
@@ -1140,6 +1181,11 @@ int AuthSrvCtrl_HandlerStartPlayerTransfer(AuthSrv *srv, CtrlConnection *conn, C
     uint32_t player_token = random_uint32(&srv->random);
 
     GameSrvMetadata *metadata = &srv->games[idx];
+    // The client connects to the new server with these tokens.
+    connected->current_server_id = metadata->server_id;
+    connected->current_player_id = player_token;
+    connected->transferred = true;
+
     if (metadata->ctrl_conn == 0) {
         AuthTransfer *transfer = array_push(&metadata->pending_transfers, 1);
         transfer->type = AuthTransferType_Game;
@@ -1159,12 +1205,12 @@ int AuthSrvCtrl_HandlerStartPlayerTransfer(AuthSrv *srv, CtrlConnection *conn, C
         address,
         metadata->server_id,
         player_token,
-        metadata->district.map_id);
+        metadata->district);
 
     return ERR_OK;
 }
 
-void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, uint16_t map_id)
+void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t server_id, GmDistrict district)
 {
     if (transfer.type == AuthTransferType_None) {
         log_warn("Unexpected transfer type 'AuthTransferType_None'");
@@ -1182,7 +1228,7 @@ void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t 
             address,
             server_id,
             transfer.auth.player_token,
-            map_id);
+            district.map_id);
         AuthSrv_SendRequestResponse(player_conn, transfer.auth.req_id, 0);
     } else if (transfer.type == AuthTransferType_Game) {
         CtrlConnection *ctrl_conn = AuthSrv_GetCtrlConnection(srv, transfer.game.ctrl_conn_token);
@@ -1199,7 +1245,7 @@ void AuthSrv_CompleteGameTransfer(AuthSrv *srv, AuthTransfer transfer, uint32_t 
             address,
             server_id,
             transfer.game.player_token,
-            map_id);
+            district);
     }
 }
 
@@ -1488,6 +1534,7 @@ void AuthSrv_DoPostHandshake(AuthSrv *srv, Connection *conn)
         arc4_hash(conn->master_secret, msg.TransferConnection.cipher_init_key);
         msg.TransferConnection.account_id = connected->account_id;
         msg.TransferConnection.char_id = connected->char_id;
+        msg.TransferConnection.transferred = connected->transferred;
         CtrlConn_WriteMessage(ctrl_conn, &msg, sizeof(msg.TransferConnection));
 
         stbds_hmdel(srv->objects, conn->token);
@@ -1741,11 +1788,14 @@ void AuthSrv_ProcessCtrlConnectionEvent(AuthSrv *srv, CtrlConnection *conn, Even
         log_error("CtrlConn_ProcessEvent failed, err: %d", err);
     }
 
+    bool peer_disconnected = false;
+    bool player_left = false;
     for (size_t idx = 0; idx < conn->messages.len; ++idx) {
         CtrlMsg *msg = conn->messages.ptr[idx];
 
         if (msg == NULL) {
             array_add(&srv->objects_to_remove, conn->token);
+            peer_disconnected = true;
             break;
         }
 
@@ -1755,7 +1805,8 @@ void AuthSrv_ProcessCtrlConnectionEvent(AuthSrv *srv, CtrlConnection *conn, Even
             err = AuthSrvCtrl_HandleServerReady(srv, conn, &msg->ServerReady);
             break;
         case CtrlMsgId_PlayerLeft:
-            err = AuthSrvCtrl_HandlePlayerLeft(srv, &msg->PlayerLeft);
+            err = AuthSrvCtrl_HandlePlayerLeft(srv, conn, &msg->PlayerLeft);
+            player_left = true;
             break;
         case CtrlMsgId_StartPlayerTransfer:
             err = AuthSrvCtrl_HandlerStartPlayerTransfer(srv, conn, &msg->StartPlayerTransfer);
@@ -1768,6 +1819,21 @@ void AuthSrv_ProcessCtrlConnectionEvent(AuthSrv *srv, CtrlConnection *conn, Even
                 msg->msg_id
             );
         }
+    }
+
+    // Every message is handled once. Kept messages were handled again at the
+    // next event: a PlayerLeft after a StartPlayerTransfer started the
+    // transfer a second time with a new player token so the client's
+    // connection to the new server was refused. The NULL that marks a closed
+    // connection stays for CtrlConn_CtrlPeerDisconnected.
+    for (size_t idx = 0; idx < conn->messages.len; ++idx) {
+        free(conn->messages.ptr[idx]);
+    }
+    array_clear(&conn->messages);
+    if (peer_disconnected) {
+        array_add(&conn->messages, NULL);
+    } else if (player_left) {
+        AuthSrvCtrl_CloseInstanceIfEmpty(srv, conn);
     }
 }
 

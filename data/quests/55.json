@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 55, "name_text": "The Wayward Wizard", "giver_text": "Sandre Elek",
+      "description_text": "I'm sorry to bother you, but I've heard some impressive things about you, and I think only someone with your skill and bravery can help me with my problem.\nI think my brother Orion has fallen in with the Royalists. He's not wicked, just reckless and impulsive. When Sir Tydus expelled him from the Academy, he became embittered toward the army, but I don't think he realizes how serious this is. I don't want him to throw his life away for foolish pride. Do you think you could find him and tell him what I said? Perhaps convince him to come home?\nI don't know exactly where he is, but I imagine Ralena Stormbringer in Foible's Fair might. Orion was always trying to impress her. He might have told her something.\n\nReward:\n250 Experience\n50 Gold\nAir Staff\nEnergy +3\nLightning Dmg: 3-5\nTwo-handed",
+      "quest_add": [55,[7311,5438],0,165,0,[15716],[5673, 58870, 35349, 7652],[13170, 52680, 41767, 16871],148],
+      "general_info": [55,0,[15716],[5673, 58870, 35349, 7652],[13170, 52680, 41767, 16871],148],
+      "description": [55,[5674, 48324, 33064, 24792, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 506, 2, 10988, 56007, 33198, 13442, 257, 306, 2, 10991, 63120, 53358, 19539, 266, 9966, 43471, 46674, 918, 1, 267, 2692, 266, 2327, 1, 257, 259, 2, 258, 2, 2697, 266, 2638, 1, 267, 2275, 1, 257, 259, 258, 261, 2, 258, 2, 2708, 1],[10998, 49591, 53037, 4897, 266, 5677, 33130, 63070, 23830, 1]],
+      "markers": [[55,[7311,5438],0,165]], "removed": 0,
+      "givers": [
+        {"map_id": 148, "npc_id": 1490, "model_id": "0x200005D2", "position": [9647,8965,0], "dialog_id": "0x00803701", "seen": 1}
+      ],
+      "completions": []}
+}

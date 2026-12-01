@@ -18,10 +18,28 @@ static void MapperMain_PrintUsage(FILE *out)
         "                               mapper as if the client played them now and\n"
         "                               save the maps they enter (default DIR: the\n"
         "                               folder above). Prints what each map misses.\n"
-        "  gen-map-population TRACE MAP_ID [NAME] [-o FILE]\n"
+        "  gen-map-population TRACE... MAP_ID [NAME] [-o FILE]\n"
         "                               Write the population of the map MAP_ID from\n"
-        "                               an official trace into its manifest. FILE\n"
-        "                               keeps everything but its population.\n"
+        "                               official traces (plain or .jsonl.gz) into\n"
+        "                               its manifest. FILE keeps everything but its\n"
+        "                               population and the chest drops of the\n"
+        "                               professions the traces don't have.\n"
+        "  extract [--from DIR] [--out DIR]\n"
+        "                               Write quests/, mobs/, items/, and names.json\n"
+        "                               into DIR from every map of the archive.\n"
+        "                               `--out data` writes into the repository's data\n"
+        "                               folders.\n"
+        "  index [--from DIR] [--db PATH]\n"
+        "                               Put every line of the archive in an SQLite\n"
+        "                               database (default: DIR/index.db) to query.\n"
+        "  skills [--from DIR] [--all] [--json]\n"
+        "                               List the skills of the professions (every\n"
+        "                               skill of Gw.exe with --all) with what was\n"
+        "                               recorded of them on every map of the archive.\n"
+        "  text [--gw-dir DIR] WORD... | --trace TRACE [-o OUT]\n"
+        "                               Print the English text of an encoded string or\n"
+        "                               add the texts of its strings to every line of\n"
+        "                               a trace. See `Mapper text --help`.\n"
 #if PLATFORM_WINDOWS
         "  trace [--pid PID] [--log-file PATH]\n"
         "                               The tracer the window runs: trace-packets for\n"
@@ -50,6 +68,7 @@ int main(int argc, char **argv)
         return 1;
     }
     MsgTrace_Init();
+    MapperText_Init();
 
     if (command == NULL) {
         ret = Gui_MapperRun(argc, argv);
@@ -57,6 +76,14 @@ int main(int argc, char **argv)
         ret = Mapper_ReplayMain(argc - 1, argv + 1);
     } else if (strcmp(command, "gen-map-population") == 0) {
         ret = GenMapPopulation_Main(argc - 1, argv + 1);
+    } else if (strcmp(command, "extract") == 0) {
+        ret = Mapper_ExtractMain(argc - 1, argv + 1);
+    } else if (strcmp(command, "index") == 0) {
+        ret = Mapper_IndexMain(argc - 1, argv + 1);
+    } else if (strcmp(command, "skills") == 0) {
+        ret = Mapper_SkillsMain(argc - 1, argv + 1);
+    } else if (strcmp(command, "text") == 0) {
+        ret = Mapper_TextMain(argc - 1, argv + 1);
 #if PLATFORM_WINDOWS
     } else if (strcmp(command, "trace") == 0) {
         ret = MapperTrace_Main(argc - 1, argv + 1);

@@ -15,6 +15,9 @@ GUI_RES_TITLE_FONT RCDATA "../../../assets/fonts/Marcellus-Regular.ttf"
 1005 RCDATA "../../../db/0005_character_mode_flags.sql"
 1006 RCDATA "../../../db/0006_character_entered_game.sql"
 1007 RCDATA "../../../db/0007_character_map_bitmaps.sql"
+1008 RCDATA "../../../db/0008_character_quests.sql"
+1009 RCDATA "../../../db/0009_item_details.sql"
+1010 RCDATA "../../../db/0010_character_attributes.sql"
 
 // The map manifests (see GmMapManifests.h). The ID is 2000 plus the map id.
 2055 RCDATA "../../../data/maps/55.json"
@@ -23,6 +26,10 @@ GUI_RES_TITLE_FONT RCDATA "../../../assets/fonts/Marcellus-Regular.ttf"
 2194 RCDATA "../../../data/maps/194.json"
 2449 RCDATA "../../../data/maps/449.json"
 2474 RCDATA "../../../data/maps/474.json"
+2490 RCDATA "../../../data/maps/490.json"
+2514 RCDATA "../../../data/maps/514.json"
+2544 RCDATA "../../../data/maps/544.json"
+2556 RCDATA "../../../data/maps/556.json"
 2558 RCDATA "../../../data/maps/558.json"
 
 // The manifest makes UTF-8 the code page of fopen and the *A functions so

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1490,
+  "name_text": "Ascalonian Townsfolk",
+  "agent_names": ["Sandre Elek"],
+  "npc_update_properties": [1490,116225,0,1677721600,0,524,1,1,[3948, 39255, 51957, 11013]],
+  "model_files": [116754],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 11, "min": 5, "max": 5, "count": 4}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 12, "min": 0, "max": 0, "count": 1}],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

@@ -15,6 +15,10 @@
     X(194)                  \
     X(449)                  \
     X(474)                  \
+    X(490)                  \
+    X(514)                  \
+    X(544)                  \
+    X(556)                  \
     X(558)
 
 // The Windows resource ID of a manifest (see win32/OpenTyria.rc).

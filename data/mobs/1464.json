@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1464,
+  "name_text": "Reginald",
+  "agent_names": ["Guild Registrar"],
+  "npc_update_properties": [1464,116228,0,1677721600,0,524,1,2,[3921, 33582, 41388, 21204]],
+  "model_files": [116684],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

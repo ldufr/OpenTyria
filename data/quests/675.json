@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 675, "name_text": "Rally the Recruits (Tutorial)", "giver_text": "Kormir",
+      "objectives_text": "{s}Travel to the Sunspear watch post.",
+      "description_text": "This route to Chahbek Village is slower but it is much less perilous. And we can journey to the Sunspear watch post nearby and pick up reinforcements. We'll need to provide some training to the recruits along the way, and I'd like to use you as an example for them. What do you think?\n\nReward:\n2000 Experience",
+      "quest_add": [675,["inf","inf"],0,898,40,[24965],[33025, 11701, 44636, 60847, 11003],[33025, 12900, 33645, 37571, 31537],490],
+      "general_info": [675,40,[24965],[33025, 11701, 44636, 60847, 11003],[33025, 12900, 33645, 37571, 31537],490],
+      "name": [675,[10998, 49591, 53037, 4897, 266, 33025, 11723, 47822, 53802, 17193, 1]],
+      "description": [675,[33025, 11728, 62144, 65477, 25075, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 2256],[10997, 50642, 61219, 3064, 266, 33025, 11723, 47822, 53802, 17193, 1, 2, 10997, 50642, 61219, 3064, 266, 33025, 11725, 52124, 49717, 13404, 1, 2, 10998, 49591, 53037, 4897, 266, 10993, 48877, 47929, 23300, 266, 33025, 12900, 33645, 37571, 31537, 1, 1]],
+      "markers": [[675,[8884,4911],0,490], [675,[9673,-2027],10,490], [675,[5348,-10039],0,490], [675,["inf","inf"],0,898], [675,["inf","inf"],0,490]], "removed": 3,
+      "givers": [
+        {"map_id": 490, "npc_id": 4916, "model_id": "0x20001334", "position": [10331,6387,0], "dialog_id": "0x0082A301", "seen": 5}
+      ],
+      "completions": [
+        {"map_id": 490, "npc_id": 4916, "model_id": "0x20001334", "position": [10331,6387,0], "dialog_id": "0x0082A307", "seen": 2,
+          "reward": [
+            {"seen": 2, "quests_before": [{"quest_id": 675, "flags": "0x28"}], "messages": [
+                {"t": 67, "name": "GAME_SMSG_MISSION_OBJECTIVE_COMPLETE", "header": 188, "fields": [547]},
+                {"t": 69, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[2014, 59982, 43183, 28360]]},
+                {"t": 70, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [1,10]},
+                {"t": 72, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [675]},
+                {"t": 73, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1992, 55226, 42363, 9363, 266, 33025, 11701, 44636, 60847, 11003, 1]]},
+                {"t": 75, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [1,10]},
+                {"t": 78, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [10,0]},
+                {"t": 79, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [0,2000]},
+                {"t": 80, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [14,1]},
+                {"t": 81, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [13,1]},
+                {"t": 82, "name": "GAME_SMSG_CHARACTER_FACTION_UPDATE", "header": 238, "fields": [9,1]},
+                {"t": 94, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [37,8,2]},
+                {"t": 96, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[2052, 269, 257, 257, 258]]},
+                {"t": 97, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [1,10]},
+                {"t": 98, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1995, 41500, 34993, 27330, 257, 2256]]},
+                {"t": 99, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [1,10]},
+                {"t": 100, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [675]},
+                {"t": 103, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [12,10,0]},
+                {"t": 104, "name": "GAME_SMSG_DIALOG_SENDER", "header": 129, "fields": [10]},
+                {"t": 105, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [12,10,0]},
+                {"t": 106, "name": "GAME_SMSG_AGENT_DISPLAY_DIALOG", "header": 158, "fields": [10,[33025, 12900, 33645, 37571, 31537],1,[33025, 12976, 52982, 38814, 17454, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1]]}
+              ]}
+          ]}
+      ]}
+}

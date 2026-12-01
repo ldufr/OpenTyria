@@ -90,6 +90,8 @@ int Server_Setup(Server *server, const char *data_dir, const char *public_addres
     server->keep_running = true;
 
     stbsp_snprintf(GameSrv_DataDir, sizeof(GameSrv_DataDir), "%s", data_dir);
+    // The game servers only read the table once it's loaded.
+    GmSkills_LoadFromExe(data_dir);
 
     if ((ret = Server_LoadKeys(Db_DefaultPath())) != 0) {
         return ret;

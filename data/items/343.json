@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "key": "343",
+  "name_text": "Tall Shield",
+  "definitions": [
+    {"item": {"file_id": 14372, "item_type": 24, "dye_tint": 3, "dye_colors": 0, "materials": 223, "unk1": 1, "flags": "0x20000440", "value": 1, "model_id": 343, "quantity": 1, "name": [10427], "name_text": "Tall Shield", "modifiers": ["0xA3C80400"]},
+      "sources": [
+        {"kind": "drop", "map_id": 490, "npc_id": 5131, "count": 1}
+      ]}
+  ]
+}

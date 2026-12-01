@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "npc_id": 5121,
+  "name_text": "Corsair Buccaneer",
+  "npc_update_properties": [5121,243774,0,1677721600,0,12,1,1,[33025, 18133, 64878, 37036, 846]],
+  "model_files": [245368],
+  "maps": [{"map_id": 490, "agents": 2}, {"map_id": 544, "agents": 9}],
+  "teams": ["0x6D6F6E31"],
+  "spawned_during_play": 0,
+  "aggro_distances": [409, 410, 689, 940],
+  "skills": [],
+  "combat": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 1, "prop": 4, "count": 12}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 17, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 4, "count": 35}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 2, "prop": 16, "count": 8}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT_TARGET", "agent_field": 2, "prop": 50, "count": 5}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 16, "count": 18}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT_TARGET", "agent_field": 1, "prop": 17, "count": 8}],
+  "properties": [{"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 1, "min": 0, "max": 0, "count": 9}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 42, "min": 70, "max": 70, "count": 3}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 3, "min": 0, "max": 0, "count": 3}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 6, "min": 23, "max": 23, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_FLOAT", "prop": 44, "min": -0.0857142881, "max": 0, "count": 2}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 7, "min": 23, "max": 23, "count": 1}, {"name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "prop": 22, "min": 809791073, "max": 809791073, "count": 507}],
+  "deaths": 4, "missing_drop_items": 0, "drops": []
+}

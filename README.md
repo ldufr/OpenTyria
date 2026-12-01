@@ -81,6 +81,10 @@ Refer to the [command line documentation](docs/command-line.md).
 
 Refer to the [maps documentation](docs/maps.md).
 
+### Chat commands
+
+Refer to the [chat commands documentation](docs/chat-commands.md).
+
 ## Hosting your server
 
 Open the **Servers** menu to edit your server or add other servers.

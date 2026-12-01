@@ -15,7 +15,13 @@ OpenTyria server --trace-msgs           # also record every message with the cli
 OpenTyria backup [-o FILE]              # gzip compressed copy of the database
 OpenTyria restore FILE                  # replace the database with a backup
 OpenTyria sqlite3 ~/.local/share/opentyria/database.db  # the sqlite3 shell
+OpenTyria path MAP_ID X Y PLANE X Y PLANE [--walk] [--planes] [--line] [--block PLANE]...  # the server's path finding on a map (--planes lists its path planes, --line prints where the straight line between the points is walkable and --block closes one like a closed door)
+OpenTyria skill 1506 1490               # the stats the server reads for skills from Gw.exe
 ```
+
+The server reads the skills (energy, activation, recharge and so on) from the
+skill table of `Gw.exe` in the Guild Wars folder when it starts. Without it the
+players can't use skills.
 
 The reverse engineering tools attach to a running 32-bit `Gw.exe` with the
 Windows debugging API so they need a Windows build.
@@ -57,11 +63,29 @@ OpenTyria gen-msgnames -o code/OpenTyria/msgnames.h      # after changing opcode
 The mapper (see [maps](maps.md)) has the command that writes map manifests:
 
 ```sh
-Mapper gen-map-population TRACE MAP_ID [NAME] -o data/maps/<MAP_ID>.json
+Mapper gen-map-population TRACE... MAP_ID [NAME] -o data/maps/<MAP_ID>.json
 ```
 
-`gen-map-population` reads an official `trace-packets` trace and writes the
-NPCs, gadgets, items, map objects and instance manifest of the map MAP_ID into
-its manifest. When the file exists only its population is replaced. The map
-file, spawn points and intro stay as they are. A new file gets the map file and
-spawn point of the trace.
+`gen-map-population` reads official traces and writes the NPCs, gadgets,
+items, map objects and instance manifest of the map MAP_ID into its manifest.
+A trace is a `trace-packets` trace, a mapper trace or a file of the mapper's
+archive (plain or `.jsonl.gz`). Several traces are read in order like the
+visits of one recording so every visit of the archive can go into one manifest:
+
+```sh
+Mapper gen-map-population ~/.local/share/opentyria/mapper/archive/490/2026*.jsonl.gz 490 -o data/maps/490.json
+```
+
+When the file exists only its population is replaced. The map file, spawn
+points, intro and story stay as they are and so do the chest drops of the
+professions the traces don't have (the chest of 490 drops a weapon of the
+player's profession). A new file gets the map file and spawn point of the
+trace.
+
+The agents are in the order of their ids which the official servers give the
+same way in every instance. An agent of a later visit at the id of another
+agent of an earlier visit belongs to another population of the map (on 490
+"Take the Shortcut" had other mobs at the ids of the tutorial's) and is left
+out with a warning. The first visit of an agent gives its weapons and the map
+objects and instance manifest come from the first visit too so put the most
+complete recording first.

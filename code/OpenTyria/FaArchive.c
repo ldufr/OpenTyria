@@ -106,7 +106,15 @@ int FaOpen(FileArchive *archive, const char *path)
         return err;
     }
 
+    // `entry_count` counts the MFT header as entry 0 so the entries that
+    // follow it are one fewer. `entries[i]` is entry `i + 1`.
     uint32_t entry_count = le32toh(archive->file_header.entry_count);
+    if (entry_count <= INDEX_TOC + 1) {
+        log_error("Invalid MFT entry count %" PRIu32, entry_count);
+        return ERR_UNSUCCESSFUL;
+    }
+    entry_count -= 1;
+
     MFTEntry* entries = array_push(&archive->file_entries, entry_count);
     if ((err = FaRead(archive, entries, entry_count * sizeof(*entries))) != 0) {
         return err;
@@ -154,7 +162,7 @@ int FaGetEntry(FileArchive *archive, uint32_t file_hash, MFTEntry *result)
         return ERR_UNSUCCESSFUL;
     }
 
-    *result = array_at(&archive->file_entries, file_idx);
+    *result = array_at(&archive->file_entries, file_idx - 1);
     return 0;
 }
 

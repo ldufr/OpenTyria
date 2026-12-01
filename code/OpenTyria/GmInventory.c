@@ -61,7 +61,7 @@ void GmBag_SetItem(GmBag *bag, size_t slot, uint32_t item_id)
 bool GmBag_TryAddToBag(GmBag *bag, uint32_t item_id)
 {
     for (size_t idx = 0; idx < bag->slot_count; ++idx) {
-        if (bag->items[idx] != 0) {
+        if (bag->items[idx] == 0) {
             bag->items[idx] = item_id;
             return true;
         }
@@ -138,32 +138,6 @@ void GameSrv_CreateDefaultBags(GameSrv *srv, GmPlayer *player)
     }
 
     GmBag_InitUnclaimedItems(&player->bags.unclaimed_items, ++srv->next_bag_id);
-
-    // Testing code, add 100 cupcakes in the first free spot in the inventory.
-    for (BagModelId bag_id = BagModelId_Backpack; bag_id <= BagModelId_Bag2; ++bag_id) {
-        GmBag *bag = &player->bags.bags[bag_id];
-        if (!IsValidBag(bag))
-            continue;
-        for (uint8_t slot_id = 0; slot_id < bag->slot_count; ++slot_id) {
-            if (bag->items[slot_id] == 0) {
-                GmItem *item = GameSrv_AllocateItem(srv);
-                item->file_id = 0x47C34; // cupcake
-                item->item_type = ItemType_Consumable;
-                item->flags = 0x21080201;
-                item->model_id = 22269;
-                item->quantity = 100;
-
-                // uint16_t name[] = L"\x108\x107Cupcake\x1\0";
-                // memcpy(item->name.data, name, sizeof(name));
-                // item->name.size = ARRAY_SIZE(name);
-
-                bag->items[slot_id] = item->item_id;
-                goto quit_loop;
-            }
-        }
-    }
-
-quit_loop:;
 }
 
 void GameSrv_SendBagItems(GameSrv *srv, GameConnection *conn, GmBag *bag)
@@ -277,13 +251,24 @@ int GameSrv_HandleDropItem(GameSrv *srv, uint16_t player_id, GameSrv_DropItem *m
         return ERR_OK;
     }
 
-    GmAgent *item_agent = GameSrv_CreateAgent(srv);
-    item_agent->model_id = item->item_id;
-    item_agent->agent_type = AgentType_Item;
-    item_agent->position.v2 = Vec2fAdd(player_agent->position.v2, (Vec2f) { 30.f, 30.f });
-    item_agent->position.plane = player_agent->position.plane;
-    item_agent->direction.x = 1.f;
-    GameSrv_BroadcastCreateAgent(srv, item_agent);
+    // Not recorded on the official servers: the item leaves the bag with
+    // ITEM_REMOVE and comes back on the ground with ITEM_UPDATE (the client
+    // had its id).
+    GameConnection *conn = GameSrv_GetConnection(srv, player->conn_token);
+    if (conn != NULL) {
+        GameSrvMsg *buffer = GameSrv_BuildMsg(srv, GAME_SMSG_ITEM_REMOVE);
+        GameSrv_ItemRemove *remove = &buffer->item_remove;
+        remove->stream_id = 1;
+        remove->item_id = item->item_id;
+        GameConnection_SendMessage(conn, buffer, sizeof(*remove));
+    }
+    GameSrv_SetFlag(&player->sent_items, item->item_id, true);
+    bag->items[bag_slot] = 0;
+    GameSrv_SaveBagSlot(srv, player, bag, bag_slot);
+
+    GmPos pos = player_agent->position;
+    pos.v2 = Vec2fAdd(player_agent->position.v2, (Vec2f) { 30.f, 30.f });
+    GameSrv_DropOnGround(srv, item->item_id, pos, 0, 0);
 
     return ERR_OK;
 }

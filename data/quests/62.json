@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 62, "name_text": "Unsettling Rumors", "giver_text": "Devona",
+      "general_info": [62,32,[15716],[5737, 60676, 52161, 11121],[13255, 63163, 59038, 32232],146],
+      "markers": [], "removed": 0,
+      "givers": [],
+      "completions": []}
+}

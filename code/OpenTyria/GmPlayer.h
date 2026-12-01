@@ -18,6 +18,14 @@ typedef enum FactionType {
     FactionType_SkillpointTotal = 12,
 } FactionType;
 
+// What the player walks to before it acts on it: an NPC it talks to, a
+// gadget it opens or an item it picks up.
+typedef enum GmInteractKind {
+    GmInteract_Living,
+    GmInteract_Gadget,
+    GmInteract_Item,
+} GmInteractKind;
+
 typedef struct GmPlayer {
     GmIdHeader        IdHeader;
     uint16_t          player_id;
@@ -32,12 +40,77 @@ typedef struct GmPlayer {
     Profession        primary_profession;
     uint32_t          player_team_token;
     uint16_t          party_id;
+    // The player came from another game server rather than from the
+    // character select. See GameSrv_HandleInstanceLoadRequestPlayers.
+    bool              transferred;
+    // INSTANCE_LOAD_FINISH was sent. The agents of the map are then sent as
+    // they come in range (GameSrv_UpdateVisibleAgents).
+    bool              in_game;
+    // What the client has of the map's population (stb_ds arrays of flags):
+    // the agents by agent id, the NPC types and gadget models by index in the
+    // population and the NPCs' weapons by item id.
+    uint8_t          *visible_agents;
+    uint8_t          *sent_npcs;
+    uint8_t          *sent_gadgets;
+    uint8_t          *sent_items;
     // Set while the player watches the intro of a map. It ends when the
     // client sends SKIP_CINEMATIC or at `cinematic_end_time`.
     const GmCinematic *cinematic;
     // The frame time in ms the intro ends at. 0 while it hasn't started or
     // when it only ends with a skip.
     int64_t            cinematic_end_time;
+    // The frame time in ms the server sends a cinematic with a `start_ms` at.
+    // 0 when it's sent or has none.
+    int64_t            cinematic_start_time;
+    // The quest log and the mission objectives of the map (stb_ds arrays,
+    // see GmStory.h). Both are kept in the database.
+    GmQuestEntry      *quests;
+    GmObjectiveEntry  *objectives;
+    // The quests that start over in this map (`restart_on_enter`). They're
+    // sent with the quest log then removed while the map loads.
+    GmQuestEntry      *restarted_quests;
+    // The NPC whose dialog is open (0 for none) and the dialog ids of its
+    // buttons. A choice that isn't one of them is ignored.
+    uint32_t           dialog_agent_id;
+    uint32_t           dialog_buttons[GM_STORY_MAX_BUTTONS];
+    uint32_t           n_dialog_buttons;
+    // The agent the player walks to before it acts on it (0 for none) and
+    // what it does once it's there.
+    uint32_t           interact_agent_id;
+    GmInteractKind     interact_kind;
+    // The frame time in ms property 8 of the player's agent goes back to 0
+    // after a pickup or 0 when it isn't set by one (see GmLoot.c).
+    int64_t            pickup_end_ms;
+    // The map a dialog choice sends the player to once the dialog is closed.
+    uint16_t           transfer_map_id;
+    // The story flags of the map (bit n is `GmStory.flags[n]`) and the
+    // scripts that run (an stb_ds array). Neither is kept in the database.
+    uint64_t           story_flags;
+    GmStoryRun        *story_runs;
+    // The hints that wait for GM_STORY_HINT_SPACING_MS after the last one (an
+    // stb_ds array) and the frame time of the last one.
+    const GmStoryHint **hint_queue;
+    bool               hint_sent;
+    int64_t            last_hint_ms;
+    // Combat (see GmCombat.c): the morale in percent (100 without a death
+    // penalty, it isn't kept in the database), the frame times in ms of the
+    // resurrection countdown, the resurrection and the next morale recovery
+    // (0 for none).
+    int32_t            morale;
+    int64_t            countdown_ms;
+    int64_t            resurrect_ms;
+    int64_t            morale_restore_ms;
+    // Skills (see GmSkills.c): the frame time in ms each slot of the skill
+    // bar recharges at (0 when it's ready) and the last move the client
+    // asked for during a cast (its header, 0 for none). It's done when the
+    // aftercast ends.
+    int64_t                 skill_recharge_ms[8];
+    // The rank of each attribute by id (see GmLevel.c). It's kept in the
+    // database.
+    uint8_t                 attributes[Attribute_Count];
+    uint16_t                pending_move_header;
+    GameSrv_MoveToCoord     pending_click;
+    GameSrv_MoveInDirection pending_key;
 } GmPlayer;
 typedef GmIdTable(GmPlayer) GmPlayerArray;
 

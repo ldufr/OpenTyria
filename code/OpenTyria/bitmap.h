@@ -6,6 +6,8 @@
 
 typedef Bitmap(256)  Bitmap256;
 typedef Bitmap(1024) Bitmap1024;
+// The skill ids go past 3000. UPDATE_UNLOCKED_SKILLS carries 128 words.
+typedef Bitmap(4096) Bitmap4096;
 
 // `length` is the number of uint32_t in the bitmap.
 #define bitmap_words(bm)         (sizeof((bm).bitmap) / sizeof((bm).bitmap[0]))

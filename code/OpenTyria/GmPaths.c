@@ -196,18 +196,18 @@ bool IsPointInTrap(GmPos pos, PathTrapezoid *trap)
     if (pos.y <= trap->yb || trap->yt <= pos.y)
         return false;
 
-    // Return false if the point is to the left of the left side.
-    Vec2f pt = (Vec2f) { trap->xtl, trap->yt };
+    // The sides go from the bottom to the top. The point is inside when it's
+    // to the right of the left side and to the left of the right side. The
+    // cross products are taken from the bottom of each side: taking them
+    // from the origin put points outside the trapezoid inside it.
     Vec2f pb = (Vec2f) { trap->xbl, trap->yb };
-    Vec2f point = Vec2fSub(pt, pb);
-    if (Vec2fCross(pos.v2, point) < 0)
+    Vec2f side = Vec2fSub((Vec2f) { trap->xtl, trap->yt }, pb);
+    if (0 < Vec2fCross(side, Vec2fSub(pos.v2, pb)))
         return false;
 
-    // Return false if the point is to the right of the right side.
-    pt = (Vec2f) { trap->xtr, trap->yt };
     pb = (Vec2f) { trap->xbr, trap->yb };
-    point = Vec2fSub(pt, pb);
-    if (0 < Vec2fCross(pos.v2, point))
+    side = Vec2fSub((Vec2f) { trap->xtr, trap->yt }, pb);
+    if (Vec2fCross(side, Vec2fSub(pos.v2, pb)) < 0)
         return false;
 
     return true;
@@ -256,7 +256,7 @@ void GetClosestPointOnLineSegment(GmPos pos, Vec2f p1, Vec2f p2, float *closest_
 
     if (norm < *closest_point_dist) {
         *closest_point_dist = norm;
-        *closest_point = oproj;
+        *closest_point = proj;
     }
 }
 
@@ -278,6 +278,39 @@ float DistToTrap(GmPos pos, PathTrapezoid *trap)
     GetClosestPointOnLineSegment(pos, bl, tl, &dist, &point);
 
     return dist;
+}
+
+// The point of the trapezoid closest to `pos`. A point on an edge isn't in
+// the trapezoid for IsPointInTrap so it's moved a little towards the center.
+GmPos ClosestPointInTrap(GmPos pos, PathTrapezoid *trap)
+{
+    if (IsPointInTrap(pos, trap))
+        return pos;
+
+    float dist = INFINITY;
+    Vec2f point = pos.v2;
+    Vec2f tl = (Vec2f) { trap->xtl, trap->yt };
+    Vec2f tr = (Vec2f) { trap->xtr, trap->yt };
+    Vec2f bl = (Vec2f) { trap->xbl, trap->yb };
+    Vec2f br = (Vec2f) { trap->xbr, trap->yb };
+    GetClosestPointOnLineSegment(pos, tl, tr, &dist, &point);
+    GetClosestPointOnLineSegment(pos, tr, br, &dist, &point);
+    GetClosestPointOnLineSegment(pos, br, bl, &dist, &point);
+    GetClosestPointOnLineSegment(pos, bl, tl, &dist, &point);
+
+    Vec2f center = {
+        (trap->xtl + trap->xtr + trap->xbl + trap->xbr) * 0.25f,
+        (trap->yt + trap->yb) * 0.5f,
+    };
+    GmPos result = pos;
+    for (float t = 0.01f; t < 1.f; t *= 4.f) {
+        result.x = point.x + (center.x - point.x) * t;
+        result.y = point.y + (center.y - point.y) * t;
+        if (IsPointInTrap(result, trap))
+            return result;
+    }
+    result.v2 = center;
+    return result;
 }
 
 void FindPointOnNextTrap(float min_left_x, float max_right_x, float next_y, Vec2f src_pos, Vec2f dst_pos, Vec2f *result)
@@ -438,9 +471,8 @@ void PathVisitPortalLeft(GmPathContext *context, PathFindNode *curr_node, Vec2f 
         return;
     }
 
-    // @Cleanup: todo
-    // if (IsPlaneBlocked(context, portal->neighbor_plane_id))
-    //     return;
+    if (PathIsPlaneBlocked(context, portal->neighbor_plane_id))
+        return;
 
     PathTrapezoid **traps = portal->pair->traps;
     for (size_t idx = 0; idx < portal->pair->traps_count; ++idx) {
@@ -493,9 +525,8 @@ void PathVisitPortalRight(GmPathContext *context, PathFindNode *curr_node, Vec2f
         return;
     }
 
-    // @Cleanup: todo
-    // if (IsPlaneBlocked(context, portal->next_plane_id))
-    //     return;
+    if (PathIsPlaneBlocked(context, portal->neighbor_plane_id))
+        return;
 
     PathTrapezoid **traps = portal->pair->traps;
     for (size_t idx = 0; idx < portal->pair->traps_count; ++idx) {
@@ -941,6 +972,116 @@ void PathCreateWaypoints(
     }
 }
 
+bool PathIsPlaneBlocked(const GmPathContext *context, uint16_t plane)
+{
+    return plane < context->blocked_planes.len && context->blocked_planes.ptr[plane] != 0;
+}
+
+void PathSetPlaneBlocked(GmPathContext *context, uint16_t plane, bool blocked)
+{
+    size_t count = context->static_data.planes.len;
+    if (count <= plane) {
+        return;
+    }
+    if (context->blocked_planes.len < count) {
+        size_t old = context->blocked_planes.len;
+        array_resize(&context->blocked_planes, count);
+        memset(context->blocked_planes.ptr + old, 0, count - old);
+    }
+    context->blocked_planes.ptr[plane] = blocked ? 1 : 0;
+}
+
+static PathTrapezoid* PathFindTrapezoidInPlanes(GmPathContext *context, GmPos *pos, bool skip_blocked)
+{
+    PathTrapezoid *trap;
+    if ((!skip_blocked || !PathIsPlaneBlocked(context, pos->plane)) &&
+        (trap = PathFindTrapezoid(context, *pos)) != NULL)
+    {
+        return trap;
+    }
+
+    ArrayPathPlane *planes = &context->static_data.planes;
+    GmPos other = *pos;
+    if (pos->plane < planes->len) {
+        ArrayPortal *portals = &array_at(planes, pos->plane).portals;
+        for (size_t idx = 0; idx < portals->len; ++idx) {
+            other.plane = array_at(portals, idx).neighbor_plane_id;
+            if (skip_blocked && PathIsPlaneBlocked(context, other.plane)) {
+                continue;
+            }
+            if ((trap = PathFindTrapezoid(context, other)) != NULL) {
+                pos->plane = other.plane;
+                return trap;
+            }
+        }
+    }
+    for (size_t idx = 0; idx < planes->len; ++idx) {
+        other.plane = (uint16_t)idx;
+        if (idx == pos->plane || (skip_blocked && PathIsPlaneBlocked(context, other.plane))) {
+            continue;
+        }
+        if ((trap = PathFindTrapezoid(context, other)) != NULL) {
+            pos->plane = other.plane;
+            return trap;
+        }
+    }
+    return NULL;
+}
+
+// The trapezoid of `pos` and its plane. `pos.plane` is the plane the client
+// or the server last saw it on. At the crossing between two planes the
+// position can already be in the next one (the doorway of 490 is planes 37
+// and 38) so the planes linked to it by a portal and then every other plane
+// are searched when it isn't in the one it names. `pos.plane` is set to the
+// plane it's found in.
+PathTrapezoid* PathFindTrapezoidAnyPlane(GmPathContext *context, GmPos *pos)
+{
+    return PathFindTrapezoidInPlanes(context, pos, false);
+}
+
+// Like PathFindTrapezoidAnyPlane without the blocked planes: NULL when `pos`
+// is where nobody can walk (a wall, a cliff or a closed door).
+PathTrapezoid* PathFindWalkableTrapezoid(GmPathContext *context, GmPos *pos)
+{
+    return PathFindTrapezoidInPlanes(context, pos, true);
+}
+
+// Moves `pos` to the closest point of the trapezoids that aren't blocked
+// when it isn't in one. Returns its trapezoid or NULL for a map without any.
+PathTrapezoid* PathSnapToMesh(GmPathContext *context, GmPos *pos)
+{
+    PathTrapezoid *trap;
+    if ((trap = PathFindWalkableTrapezoid(context, pos)) != NULL) {
+        return trap;
+    }
+
+    ArrayPathPlane *planes = &context->static_data.planes;
+    PathTrapezoid *closest = NULL;
+    uint16_t closest_plane = 0;
+    float best = INFINITY;
+    for (size_t plane_idx = 0; plane_idx < planes->len; ++plane_idx) {
+        if (PathIsPlaneBlocked(context, (uint16_t)plane_idx)) {
+            continue;
+        }
+        PathTrapezoidArray *traps = &planes->ptr[plane_idx].trapezoids;
+        for (size_t idx = 0; idx < traps->len; ++idx) {
+            float dist = DistToTrap(*pos, &traps->ptr[idx]);
+            if (dist < best) {
+                best = dist;
+                closest = &traps->ptr[idx];
+                closest_plane = (uint16_t)plane_idx;
+            }
+        }
+    }
+    if (closest != NULL) {
+        GmPos snapped = ClosestPointInTrap(*pos, closest);
+        pos->x = snapped.x;
+        pos->y = snapped.y;
+        pos->plane = closest_plane;
+    }
+    return closest;
+}
+
 bool PathFinding(GmPathContext *context, GmPos src_pos, GmPos dst_pos, WaypointArray *waypoints)
 {
     // 10,000 is the ingame constant.
@@ -949,10 +1090,14 @@ bool PathFinding(GmPathContext *context, GmPos src_pos, GmPos dst_pos, WaypointA
 
     PathTrapezoid *src_trap, *dst_trap;
 
-    if ((src_trap = PathFindTrapezoid(context, src_pos)) == NULL)
+    // A source off the paths (the server's position of a player that walked
+    // into a wall) starts from the closest point on them.
+    if ((src_trap = PathSnapToMesh(context, &src_pos)) == NULL)
         return false;
-    if ((dst_trap = PathFindTrapezoid(context, dst_pos)) == NULL)
-        return false;
+    // A destination off the paths (a click on a wall or a cliff) or behind a
+    // closed door has no trapezoid. The search then ends at the reachable
+    // point closest to it like the client's.
+    dst_trap = PathFindWalkableTrapezoid(context, &dst_pos);
 
     if (src_trap == dst_trap) {
         Waypoint *waypoint = array_push(waypoints, 1);
@@ -1040,18 +1185,31 @@ bool PathFinding(GmPathContext *context, GmPos src_pos, GmPos dst_pos, WaypointA
         }
     }
 
-    if (closest_point.trap && IsPointInTrap(dst_pos, closest_point.trap)) {
-        closest_point.pos = dst_pos;
-        PathFindNode *closest_node = &array_at(&context->nodes, closest_point.trap->trap_id);
-        (void) PathReversePathFindNode(closest_node);
+    // The destination is past the cost limit or can't be reached. Like the
+    // client the path goes to the reachable point closest to it.
+    if (closest_point.trap == NULL)
+        return false;
 
-        PathFindPoint src_point = {
-            .pos = src_pos,
-            .trap = src_trap,
-        };
+    GmPos closest_pos = ClosestPointInTrap(dst_pos, closest_point.trap);
+    closest_point.pos.x = closest_pos.x;
+    closest_point.pos.y = closest_pos.y;
+    PathTrace("No path to the destination, going to (%f, %f, %d)\n", closest_point.pos.x, closest_point.pos.y, closest_point.pos.plane);
 
-        PathCreateWaypoints(context, src_point, closest_point, waypoints);
+    if (closest_point.trap == src_trap) {
+        Waypoint *waypoint = array_push(waypoints, 1);
+        waypoint->pos = closest_point.pos;
+        waypoint->trap_id = src_trap->trap_id;
+        return true;
     }
 
-    return false;
+    PathFindNode *closest_node = &array_at(&context->nodes, closest_point.trap->trap_id);
+    (void) PathReversePathFindNode(closest_node);
+
+    PathFindPoint src_point = {
+        .pos = src_pos,
+        .trap = src_trap,
+    };
+
+    PathCreateWaypoints(context, src_point, closest_point, waypoints);
+    return true;
 }

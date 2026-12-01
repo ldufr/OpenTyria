@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 1469,
+  "name_text": "Mesmer",
+  "agent_names": ["Kimmes the Historian"],
+  "npc_update_properties": [1469,16377,0,1677721600,0,524,5,2,[3926, 37246, 56826, 19123]],
+  "model_files": [116691],
+  "maps": [{"map_id": 148, "agents": 1}],
+  "teams": ["nonc"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

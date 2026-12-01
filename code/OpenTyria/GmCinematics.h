@@ -23,4 +23,20 @@ typedef struct GmCinematic {
     bool                   has_end_position;
     GmPos                  end_position;
     Vec2f                  end_direction;
+    // The map the client is told it's on during the cinematic (the
+    // MAP_UPDATE_CURRENT sent before CINEMATIC_DATA) or 0 for the map itself.
+    // The Nightfall intro is an instance of 514 that shows 490.
+    uint32_t               shown_map_id;
+    // How long after INSTANCE_LOAD_FINISH the server sends it. 0 sends the
+    // script with the load and starts it right after INSTANCE_LOAD_FINISH.
+    uint32_t               start_ms;
+    // The map the player is transferred to when it ends or is skipped or 0 to
+    // stay. 514 sends the player to 490 and 556 to 544.
+    uint32_t               then_transfer_to;
+    // The agent the client controls while it plays or 0 to keep the player's
+    // character. The official servers give it an id no agent has (85 on 514
+    // and 96 on 556). They also set the energy regeneration of the character
+    // to 0 and send the character again when it starts and give the
+    // regeneration and the speed back when it ends.
+    uint32_t               camera_agent_id;
 } GmCinematic;

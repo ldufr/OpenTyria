@@ -22,14 +22,8 @@ static bool MapperShape_OpenArchives(void)
         return shapes->opened;
     }
 
-    char dir[LAUNCHER_PATH_MAX] = {0};
-    bool found = false;
-    if (Db_GetSetting(Db_DefaultPath(), DB_SETTING_DATA_DIR, dir, sizeof(dir), &found) != 0 || !found) {
-        dir[0] = 0;
-    }
-    if (dir[0] == 0) {
-        Launcher_FindDataFolder(dir, sizeof(dir));
-    }
+    char dir[LAUNCHER_PATH_MAX];
+    Mapper_FindGameDir(dir, sizeof(dir));
     if (dir[0] == 0) {
         shapes->open_failed = true;
         stbsp_snprintf(shapes->open_error, sizeof(shapes->open_error),

@@ -11,11 +11,19 @@
 
 #include "Mapper.h"
 #include "GenMapPopulation.c"
+#include "MapperText.c"
+#include "MapperArchive.c"
 #include "MapperCinematics.c"
+#include "MapperEvents.c"
+#include "MapperQuests.c"
+#include "MapperSkills.c"
+#include "MapperMobs.c"
+#include "MapperWorld.c"
 #include "MapperCore.c"
 #include "MapperShape.c"
 #include "MapperTracer.c"
 #include "Mapper.c"
+#include "MapperExtract.c"
 #include "MapperTrace.c"
 
 #if PLATFORM_WINDOWS

@@ -12,9 +12,37 @@
 // The format (`"format": 1`):
 //
 //   map_id, name, map_file_id, is_explorable
-//   spawnpoints, first_entry_spawnpoints: [{"pos": [x, y, plane], "heading": n}]
-//   first_entry_cinematic: {script (hex), texts, duration_ms, end_position, end_direction}
-//   population: {npcs, gadgets, items, agents, map_objects, instance_manifest}
+//   spawnpoints, first_entry_spawnpoints, resurrection_points:
+//     [{"pos": [x, y, plane], "heading": n}]. A resurrection point may have
+//     `map_object`: its shrine's map object that glows once a player came
+//     within GM_COMBAT_SHRINE_RANGE (see GmCombat.c).
+//   doors: [{"map_object": id, "plane": n}]: the path plane each door closes
+//     until its map object opens (see GmDoor in GmMapsConfig.h). `OpenTyria
+//     path MAP_ID 0 0 0 0 0 0 --planes` lists the planes. A door is a plane
+//     of 6 trapezoids and the next one with 3 that only links to it. The
+//     second one goes in `plane`. Written by hand.
+//   first_entry_cinematic or entry_cinematic: {script (hex), texts,
+//     duration_ms, end_position, end_direction, shown_map_id, start_ms,
+//     then_transfer_to, camera_agent_id}
+//   population: {npcs, gadgets, items, agents, map_objects, instance_manifest,
+//     before_player}
+//   story: the quests, mission objectives and dialogs (see GmStory.h). It's
+//     written by hand and the mapper keeps it as it is.
+//
+// An agent of the population may have `ally` (true), `level` and
+// `profession` ([primary, secondary]) for the messages an ally of the player
+// gets before WORLD_CREATE_AGENT and `rotation` (radians) for the heading the
+// official servers turn it to right after they create it. A gadget may have
+// `chest` ({"h277": n, "drops": ["i3", {"item": "i4", "profession": 2}]}):
+// it opens once per instance with GAME_SMSG 277 [gadget, h277] and drops
+// those items of population.items for the player who opened it. A drop with
+// `profession` is only for a player of that primary profession. When none
+// is for the player's the chest drops those of the first profession it has. An NPC type may have `combat` ({health,
+// attack_ms, damage: [min, max], xp, deaths, drops: [{item, count, owner,
+// source}]}): how its agents fought and what they dropped in the trace (see
+// GmNpcCombat in GmMapPopulation.h and GmCombat.c). A map object may have `agent`: the index of
+// the agent it's sent right after. `before_player` is the number of agents
+// created before the player (all of them when it's left out).
 //
 // Numbers may be written as "0x..." strings. Encoded strings (names, texts)
 // are arrays of their UTF-16 code units. A key that's left out has its default:
@@ -29,6 +57,10 @@ typedef struct GmMapManifest {
     GmMapConfig     config;
     GmMapPopulation population;
     GmCinematic     cinematic;
+    // The `story` (see GmStory.h) and its JSON for GmMapManifest_Write.
+    bool            has_story;
+    GmStory         story;
+    const char     *story_json;
     char            name[64];
     // Every allocation of the manifest (an stb_ds array).
     void          **allocs;

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 676, "name_text": "Into Chahbek Village", "giver_text": "Kormir",
+      "description_text": "We have prepared you recruits for battle, so let's drive these corsairs into the sea. Speak to First Spear Jahdugar when you are ready to enter the village.\n\nReward:\nKoss joins your party.",
+      "quest_add": [676,[5348,-10039],0,490,40,[24965],[33025, 11868, 50836, 46367, 21856],[33025, 12900, 33645, 37571, 31537],490],
+      "general_info": [676,42,[24965],[33025, 11868, 50836, 46367, 21856],[33025, 12900, 33645, 37571, 31537],490],
+      "description": [676,[33025, 12008, 33438, 54856, 29760, 2, 258, 2, 258, 2, 10984, 59348, 58828, 13938, 2, 33025, 1605, 53376, 33454, 24278, 266, 33025, 14504, 1],[10997, 50642, 61219, 3064, 266, 33025, 11869, 41442, 53205, 31052, 1, 2, 10998, 49591, 53037, 4897, 266, 10993, 48877, 47929, 23300, 266, 33025, 15630, 47229, 52019, 22594, 1, 1]],
+      "markers": [[676,[3482,-5167],0,544], [676,["inf","inf"],0,544]], "removed": 1,
+      "givers": [
+        {"map_id": 490, "npc_id": 4916, "model_id": "0x20001334", "position": [10331,6387,0], "dialog_id": "0x0082A401", "seen": 2}
+      ],
+      "completions": [
+        {"map_id": 544, "npc_id": 4751, "model_id": "0x2000128F", "position": [3482,-5167,0], "dialog_id": "0x0082A407", "seen": 1,
+          "reward": [
+            {"seen": 1, "quests_before": [{"quest_id": 676, "flags": "0x2A"}], "messages": [
+                {"t": 84, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [676]},
+                {"t": 86, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[1992, 55226, 42363, 9363, 266, 33025, 11868, 50836, 46367, 21856, 1]]},
+                {"t": 87, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [3,10]},
+                {"t": 100, "name": "GAME_SMSG_CHAT_MESSAGE_CORE", "header": 93, "fields": [[33025, 18323, 64928, 59618, 26692, 266, 33025, 14504, 1]]},
+                {"t": 101, "name": "GAME_SMSG_CHAT_MESSAGE_SERVER", "header": 94, "fields": [3,10]},
+                {"t": 102, "name": "GAME_SMSG_QUEST_REMOVE", "header": 82, "fields": [676]},
+                {"t": 106, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,13,5]},
+                {"t": 107, "name": "GAME_SMSG_DIALOG_BODY", "header": 128, "fields": [[33025, 12490, 58832, 61799, 25343, 266, 2985, 263, 123, 112, 108, 97, 121, 101, 114, 95, 110, 97, 109, 101, 125, 1, 1, 2, 263, 2, 10984, 59348, 58828, 13938, 2, 10986, 35903, 46361, 26129, 257, 506, 2, 263]]},
+                {"t": 108, "name": "GAME_SMSG_DIALOG_SENDER", "header": 129, "fields": [13]},
+                {"t": 109, "name": "GAME_SMSG_DIALOG_BUTTON", "header": 126, "fields": [16,[33025, 12491, 53798, 53000, 6875],8570113,4294967295]},
+                {"t": 110, "name": "GAME_SMSG_DIALOG_BUTTON", "header": 126, "fields": [17,[33025, 12492, 54493, 45176, 31498],8570114,4294967295]},
+                {"t": 111, "name": "GAME_SMSG_AGENT_PROPERTY_UPDATE_INT", "header": 159, "fields": [11,13,5]},
+                {"t": 1012, "name": "GAME_SMSG_WORLD_CREATE_AGENT", "header": 32, "fields": [42,805306374,1,5,[4978.21875,-6551.76514],0,[-0.963206947,0.26876086],1,288,1,1094713344,1886151033,0,0,0,0,0,[0,0],["inf","inf"],0,0,["inf","inf"],0]}
+              ]}
+          ]}
+      ]}
+}

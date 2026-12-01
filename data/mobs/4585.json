@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "npc_id": 4585,
+  "name_text": "Sogolon [Motivation Henchman]",
+  "agent_names": ["Sogolon [Motivation Henchman]"],
+  "npc_update_properties": [4585,203708,0,1677721600,0,540,9,3,[33025, 3656, 39065, 46816, 24592]],
+  "model_files": [245134],
+  "maps": [{"map_id": 544, "agents": 1}],
+  "teams": ["play"],
+  "spawned_during_play": 0,
+  "aggro_distances": [],
+  "skills": [],
+  "combat": [],
+  "properties": [],
+  "deaths": 0, "missing_drop_items": 0, "drops": []
+}

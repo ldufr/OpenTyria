@@ -34,6 +34,9 @@ typedef struct CtrlMsg_TransferConnection {
     uintptr_t   token;
     uint8_t     cipher_init_key[20];
     bool        reconnection;
+    // The player comes from another game server (see
+    // GlobalAccountRegistry.transferred).
+    bool        transferred;
     GmUuid      account_id;
     GmUuid      char_id;
 } CtrlMsg_TransferConnection;
@@ -54,6 +57,7 @@ typedef struct CtrlMsg_CompletePlayerTransfer {
     uint32_t   map_token;
     uint32_t   player_token;
     uint16_t   map_id;
+    MapType    map_type;
     DistrictRegion region;
 } CtrlMsg_CompletePlayerTransfer;
 

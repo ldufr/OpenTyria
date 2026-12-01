@@ -45,7 +45,7 @@ int sys_get_utc_time(UtcTime *time)
     time->hour = system_time.tm_hour;
     time->minute = system_time.tm_min;
     time->second = system_time.tm_sec;
-    time->millisecond = ts.tv_nsec / 1000;
+    time->millisecond = (int)(ts.tv_nsec / 1000000);
     return 0;
 }
 

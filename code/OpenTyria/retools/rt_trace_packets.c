@@ -62,6 +62,10 @@ typedef struct RtTracePackets {
 
     // `--player-pos`: the pointers RtGw_Init finds (see rt_pygw.c).
     bool        player_pos;
+    // `--player-pos` was given but the agents weren't found.
+    bool        player_pos_missing;
+    // The step of RtTracePackets_ReadPlayerPos that failed last or NULL.
+    const char *pos_failed_step;
     uint32_t    gw_ctx;
     uint32_t    agent_ptr;
     uint64_t    next_pos_ms;
@@ -183,25 +187,43 @@ static bool RtTracePackets_Peek(RtTracePackets *tp, uint32_t addr, void *dst, si
 
 #define RT_PEEK(tp, addr, dst) RtTracePackets_Peek((tp), (addr), (dst), sizeof(*(dst)))
 
-// RtGw_GetAgentIdByPlayerId and RtGw_GetAgentPos without the errors.
-static bool RtTracePackets_ReadPlayerPos(RtTracePackets *tp, uint32_t *agent_id, RtAgentPos *pos)
+// RtGw_GetAgentIdByPlayerId and RtGw_GetAgentPos without the errors. Sets
+// `*failed` to the step that failed.
+static bool RtTracePackets_ReadPlayerPos(RtTracePackets *tp, uint32_t *agent_id, RtAgentPos *pos, const char **failed)
 {
     uint32_t ctx, game_ctx, char_ctx, world_ctx, player_id, agent;
     RtArray players, agents;
-    return RT_PEEK(tp, tp->gw_ctx, &ctx)
-        && RT_PEEK(tp, ctx + 24, &game_ctx)
-        && RT_PEEK(tp, game_ctx + 0x44, &char_ctx)
-        && RT_PEEK(tp, game_ctx + 0x2C, &world_ctx)
-        && RT_PEEK(tp, char_ctx + 0x2A4, &player_id)
-        && RT_PEEK(tp, world_ctx + 0x80C, &players)
-        && player_id < players.len
-        && RT_PEEK(tp, players.buf + player_id * 0x4C, agent_id)
-        && *agent_id != 0
-        && RT_PEEK(tp, tp->agent_ptr, &agents)
-        && *agent_id < agents.len
-        && RT_PEEK(tp, agents.buf + *agent_id * 4, &agent)
-        && RT_PEEK(tp, agent + 0x74, pos)
-        && isfinite(pos->x) && isfinite(pos->y);
+    #define RT_POS_STEP(name, cond) if (!(cond)) { *failed = name; return false; }
+    RT_POS_STEP("gw_ctx", RT_PEEK(tp, tp->gw_ctx, &ctx));
+    RT_POS_STEP("game_ctx", RT_PEEK(tp, ctx + 24, &game_ctx));
+    RT_POS_STEP("char_ctx", RT_PEEK(tp, game_ctx + 0x44, &char_ctx));
+    RT_POS_STEP("world_ctx", RT_PEEK(tp, game_ctx + 0x2C, &world_ctx));
+    RT_POS_STEP("player_id", RT_PEEK(tp, char_ctx + 0x2A4, &player_id));
+    RT_POS_STEP("players", RT_PEEK(tp, world_ctx + 0x80C, &players));
+    RT_POS_STEP("player_id_range", player_id < players.len);
+    RT_POS_STEP("player", RT_PEEK(tp, players.buf + player_id * 0x4C, agent_id));
+    RT_POS_STEP("agent_id", *agent_id != 0);
+    RT_POS_STEP("agents", RT_PEEK(tp, tp->agent_ptr, &agents));
+    RT_POS_STEP("agent_id_range", *agent_id < agents.len);
+    RT_POS_STEP("agent", RT_PEEK(tp, agents.buf + *agent_id * 4, &agent));
+    RT_POS_STEP("pos", RT_PEEK(tp, agent + 0x74, pos));
+    RT_POS_STEP("pos_finite", isfinite(pos->x) && isfinite(pos->y));
+    #undef RT_POS_STEP
+    *failed = NULL;
+    return true;
+}
+
+// A `player_pos_unreadable` line with the step that failed. The tools that
+// read messages skip it (it has no channel) and the mapper shows it.
+static void RtTracePackets_LogPosFailure(RtTracePackets *tp, const char *step)
+{
+    UtcTime now;
+    sys_get_utc_time(&now);
+    fprintf(tp->log,
+        "{\"time\":\"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ\",\"src\":\"client\",\"client\":\"%s\",\"hook\":\"player_pos_unreadable\","
+        "\"name\":\"player_pos_unreadable\",\"step\":\"%s\"}\n",
+        now.year, now.month, now.day, now.hour, now.minute, now.second, now.millisecond, tp->client, step);
+    fflush(tp->log);
 }
 
 // Writes the player's position when it changed. Called between the debug
@@ -220,7 +242,17 @@ static void RtTracePackets_LogPlayerPos(RtTracePackets *tp)
 
     uint32_t agent_id;
     RtAgentPos pos;
-    if (!RtTracePackets_ReadPlayerPos(tp, &agent_id, &pos)) {
+    const char *failed;
+    bool read = RtTracePackets_ReadPlayerPos(tp, &agent_id, &pos, &failed);
+    // Once each time the step that fails changes. It fails for a moment
+    // while a map loads.
+    if (failed != tp->pos_failed_step) {
+        tp->pos_failed_step = failed;
+        if (failed != NULL) {
+            RtTracePackets_LogPosFailure(tp, failed);
+        }
+    }
+    if (!read) {
         return;
     }
     if (tp->has_last_pos && agent_id == tp->last_agent && pos.plane == tp->last_pos.plane &&
@@ -454,6 +486,7 @@ static int RtTracePackets_Main(int argc, char **argv)
             tp.gw_ctx = base_addr;
         } else {
             printf("Couldn't find the agents so the player's position isn't written\n");
+            tp.player_pos_missing = true;
         }
     }
 
@@ -481,6 +514,9 @@ static int RtTracePackets_Main(int argc, char **argv)
             return 1;
         }
         printf("Logging messages to '%s'\n", path);
+        if (tp.player_pos_missing) {
+            RtTracePackets_LogPosFailure(&tp, "agent_scan");
+        }
     }
 
     Rt_InstallCtrlHandler();

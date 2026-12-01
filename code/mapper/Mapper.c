@@ -11,6 +11,10 @@
 // of map 514 that shows map 490 and plays a cinematic before it sends the
 // player to 490. Only the map the client is on is kept in memory. The others
 // are saved when the client leaves them and only their summary stays.
+//
+// When the map changes the map that's left gets a `map_exit` line (where the
+// player was, how it left and to which map) and the new one a `map_enter` line
+// (the map the player came from) in their archive (see MapperArchive.c).
 
 // How often the tracer is looked for and how long Gw.exe has to run before
 // the mapper attaches (the client is still starting before that).
@@ -25,6 +29,8 @@ typedef struct MapperCached {
     MapperMapInfo info;
     // An stb_ds array.
     MapperNeed   *needs;
+    // The skills used on it (an stb_ds array, see MapperSkills.c).
+    MapperSkillUse *skills;
     uint64_t      last_save_ms;
     uint64_t      last_new_ms;
 } MapperCached;
@@ -39,6 +45,8 @@ typedef struct MapperState {
     Mutex             mutex;
     bool              mutex_ready;
     MapperSnapshot   *published;
+    // The skill list (see MapperSkills.c). Under the mutex.
+    MapperSkillSnapshot *skills_published;
     // What every recorded map still needs. Under the mutex.
     MapperNeedList   *published_needs;
     // Requests from the GUI. Under the mutex.
@@ -60,8 +68,14 @@ typedef struct MapperState {
     bool              instance_has_map;
     char            **pending;
     uint64_t          messages;
+    // `messages` when the last extract ran. The archive has nothing new for it
+    // while they're the same.
+    uint64_t          extracted_messages;
     char              activity[256];
     MapperSnapshot   *work;
+    MapperSkillSnapshot *skills_work;
+    // A hash of the skill uses of the last published list.
+    uint64_t          skills_hash;
     // The last things the player did with the most recent first and when.
     uint32_t          n_actions;
     MapperAction      actions[MAPPER_MAX_ACTIONS];
@@ -82,6 +96,34 @@ typedef struct MapperState {
     MapperShape     **shapes;
     uint32_t          shape_request;
 
+    // Where the player left the current map: kept from INSTANCE_LOAD_HEAD until
+    // the next map is known.
+    bool              has_exit;
+    char              exit_time[40];
+    uint32_t          exit_from;
+    bool              exit_has_pos;
+    bool              exit_live;
+    Vec2f             exit_pos;
+    int64_t           exit_ms;
+    // The last of the client's messages that can make the player leave a map
+    // and the last time the player moved, in ms since 1970.
+    int64_t           travel_header;
+    int64_t           travel_ms;
+    int64_t           move_ms;
+    // An INSTANCE_LOAD_HEAD came in the trace being read. The first one of a
+    // trace doesn't say how the map before it was left: the mapper wasn't
+    // attached in between.
+    bool              trace_has_head;
+    // The trace being read is an archive: it has the mapper's own `map_exit`
+    // and `map_enter` lines. The map of its `map_enter` for the next map or -1.
+    bool              input_exit_seen;
+    int64_t           input_enter_from;
+    // The last MAP_UPDATE_UNLOCKED_LIST of the trace or NULL. The server sends
+    // it once after the login so the maps after the first one get a copy (see
+    // Mapper_CopyUnlocked). Whether the instance being read had one.
+    char             *unlocked_line;
+    bool              instance_has_unlocked;
+
     FILE             *tail;
     // The trace of the running tracer. Empty once it stopped.
     char              tail_path[1024];
@@ -91,6 +133,9 @@ typedef struct MapperState {
 } MapperState;
 
 static MapperState g_Mapper;
+
+// See MapperExtract.c.
+static int Mapper_Extract(const char *from_dir, const char *out_dir, bool verbose);
 
 static void Mapper_Log(const char *fmt, ...)
 {
@@ -123,6 +168,8 @@ static void Mapper_Cache(MapperMap *map, uint64_t now_ms)
     map->has_player_pos = false;
     stbds_arrfree(cached->needs);
     Mapper_BuildInfo(map, false, now_ms, &cached->info, &cached->needs);
+    stbds_arrfree(cached->skills);
+    cached->skills = MapperSkills_Copy(map->skills.list);
     cached->last_save_ms = map->last_save_ms;
     cached->last_new_ms = map->last_new_ms;
 }
@@ -133,13 +180,18 @@ static void Mapper_SaveCurrent(uint64_t now_ms, bool force)
     if (map == NULL) {
         return;
     }
-    if (map->trace != NULL) {
-        fflush(map->trace);
-    }
     bool changed = Mapper_Changes(map) != map->saved_changes;
     bool due = map->last_save_ms == 0 || now_ms - map->last_save_ms >= MAPPER_SAVE_INTERVAL_MS;
     if (changed && (force || due)) {
         Mapper_SaveMap(map, g_Mapper.out_dir, now_ms);
+    } else if (force || due || stbds_arrlenu(map->archive.pending) > 4 * 1024 * 1024) {
+        // The messages are kept even when they gave nothing new.
+        if (MapperArchive_Flush(&map->archive) != 0) {
+            stbsp_snprintf(map->error, sizeof(map->error), "Couldn't add the messages to '%s'", map->archive.path);
+        }
+        if (due) {
+            map->last_save_ms = now_ms;
+        }
     }
 }
 
@@ -150,6 +202,7 @@ static void Mapper_LeaveMap(uint64_t now_ms)
         return;
     }
     Mapper_FinishDialog(map);
+    Mapper_CommitEffects(map);
     Mapper_SaveCurrent(now_ms, true);
     Mapper_Cache(map, now_ms);
     Mapper_FreeMap(map);
@@ -177,6 +230,7 @@ static void Mapper_EnterMap(uint32_t map_id, uint64_t now_ms)
     for (size_t idx = 0; idx < stbds_arrlenu(g_Mapper.cached); ++idx) {
         if (g_Mapper.cached[idx].info.map_id == map_id) {
             stbds_arrfree(g_Mapper.cached[idx].needs);
+            stbds_arrfree(g_Mapper.cached[idx].skills);
             stbds_arrdel(g_Mapper.cached, idx);
             break;
         }
@@ -208,16 +262,17 @@ static void Mapper_PushAction(const MapperAction *action, uint64_t now_ms)
     }
 }
 
-// Hands a line to the current map and adds it to the map's trace.
+// Hands a line to the current map and adds it to the map's archive as it's
+// kept there (see MapperArchive.c) so the map reads the same when it's read
+// again.
 static void Mapper_FeedCurrent(const char *line, size_t len, uint64_t now_ms)
 {
     MapperMap *map = g_Mapper.current;
-    if (map->trace != NULL) {
-        fwrite(line, 1, len, map->trace);
-        fputc('\n', map->trace);
-    }
+    static char *slim;
+    MapperArchive_Slim(line, len, &slim);
+    MapperArchive_Add(&map->archive, slim, stbds_arrlenu(slim));
     uint64_t before = Mapper_Changes(map);
-    Mapper_FeedLine(map, line, len);
+    Mapper_FeedLine(map, slim, stbds_arrlenu(slim));
     if (Mapper_Changes(map) != before) {
         map->last_new_ms = now_ms;
     }
@@ -249,10 +304,13 @@ static bool Mapper_JsonFloat(const JsonValue *value, float *result)
 }
 
 // A `player_pos` line of the tracer (see `--player-pos` in
-// rt_trace_packets.c). It's not a message so the map's trace doesn't keep it.
-static bool Mapper_ProcessPlayerPos(const char *line, size_t len)
+// rt_trace_packets.c). The map keeps about one a second (see
+// MapperArchive.c) and only those move the player so the map reads the same
+// when it's read again.
+static bool Mapper_ProcessPlayerPos(const char *line, size_t len, uint64_t now_ms)
 {
-    if (!Mapper_LineHas(line, len, "\"hook\":\"player_pos\"")) {
+    // A quick look first: the JSON says if it's one.
+    if (!Mapper_LineHas(line, len, "player_pos")) {
         return false;
     }
     JsonArena arena;
@@ -261,15 +319,50 @@ static bool Mapper_ProcessPlayerPos(const char *line, size_t len)
     if (!GenPop_ParseLine(line, len, &arena, &msg, &ok)) {
         return true;
     }
+    if (ok && Json_StrEq(Json_Get(&msg, "hook"), "player_pos_unreadable")) {
+        // The tracer couldn't read the position from the client's memory.
+        const JsonValue *step = Json_Get(&msg, "step");
+        char text[64] = "?";
+        if (step != NULL && step->type == JsonType_String) {
+            size_t n = min_size_t(step->len, sizeof(text) - 1);
+            for (size_t idx = 0; idx < n; ++idx) {
+                text[idx] = step->str[idx] < 0x80 ? (char)step->str[idx] : '?';
+            }
+            text[n] = 0;
+        }
+        Mapper_Log("Couldn't read the player's position from the client (%s)", text);
+        JsonArena_Free(&arena);
+        return true;
+    }
+    if (ok && !Json_StrEq(Json_Get(&msg, "hook"), "player_pos")) {
+        JsonArena_Free(&arena);
+        return false;
+    }
     float x, y;
     // The client's agents are those of the previous map while one loads.
-    if (ok && !g_Mapper.loading && g_Mapper.current != NULL &&
+    MapperMap *map = g_Mapper.current;
+    if (ok && !g_Mapper.loading && map != NULL &&
         Json_StrEq(Json_Get(&msg, "hook"), "player_pos") &&
         Mapper_JsonFloat(Json_Get(&msg, "x"), &x) && Mapper_JsonFloat(Json_Get(&msg, "y"), &y)) {
-        Mapper_SetPlayerPos(g_Mapper.current, x, y);
+        int64_t time_ms = GenPop_ParseTime(Json_Get(&msg, "time"), NULL, 0);
+        Vec2f pos = { x, y };
+        bool moved = map->pos_kept_ms == -1 || GenPop_Distance(pos, map->pos_kept) >= MAPPER_POS_STEP;
+        bool due = time_ms >= 0 && (map->pos_kept_ms < 0 || time_ms - map->pos_kept_ms >= MAPPER_POS_EVERY_MS);
+        if (moved || due) {
+            map->pos_kept_ms = time_ms >= 0 ? time_ms : -2;
+            map->pos_kept = pos;
+            Mapper_FeedCurrent(line, len, now_ms);
+        }
     }
     JsonArena_Free(&arena);
     return true;
+}
+
+static void Mapper_ForgetUnlocked(void)
+{
+    free(g_Mapper.unlocked_line);
+    g_Mapper.unlocked_line = NULL;
+    g_Mapper.instance_has_unlocked = false;
 }
 
 static void Mapper_FreePending(void)
@@ -280,9 +373,10 @@ static void Mapper_FreePending(void)
     stbds_arrfree(g_Mapper.pending);
 }
 
-// Finds the header and the first fields of a line without keeping it. Returns
-// false for a line that isn't a game message.
-static bool Mapper_Peek(const char *line, size_t len, bool *from_server, int64_t *header, int64_t *fields, size_t n_fields)
+// Finds the header, the first fields and the time of a line without keeping
+// it. Returns false for a line that isn't a game message.
+static bool Mapper_Peek(const char *line, size_t len, bool *from_server, int64_t *header, int64_t *fields, size_t n_fields,
+    char *time_text, size_t time_size, int64_t *time_ms)
 {
     JsonArena arena;
     JsonValue msg;
@@ -298,6 +392,7 @@ static bool Mapper_Peek(const char *line, size_t len, bool *from_server, int64_t
         if ((recv || send) && value != NULL && value->type == JsonType_Number) {
             *from_server = recv;
             *header = value->is_int ? value->i : (int64_t)value->d;
+            *time_ms = GenPop_ParseTime(Json_Get(&msg, "time"), time_text, time_size);
             JsonValue *list = Json_Get(&msg, "fields");
             for (size_t idx = 0; idx < n_fields; ++idx) {
                 fields[idx] = -1;
@@ -315,18 +410,139 @@ static bool Mapper_Peek(const char *line, size_t len, bool *from_server, int64_t
     return result;
 }
 
+// How the player left the map for `to_map_id` (see MapperExit).
+static const char* Mapper_ExitKind(uint32_t to_map_id)
+{
+    // What the client sent shortly before INSTANCE_LOAD_HEAD. Walking after it
+    // means the player walked out.
+    bool recent = g_Mapper.travel_ms >= 0 && g_Mapper.exit_ms >= 0 && g_Mapper.exit_ms - g_Mapper.travel_ms <= 30000 &&
+        g_Mapper.travel_ms >= g_Mapper.move_ms;
+    const char *kind = "unknown";
+    if (recent) {
+        switch (g_Mapper.travel_header) {
+        case 177: kind = "travel"; break;      // PARTY_TRAVEL
+        case 165: kind = "mission"; break;     // PARTY_ENTER_CHALLENGE
+        case 167: kind = "return"; break;      // PARTY_RETURN_TO_OUTPOST
+        case 176: case 178: kind = "guild_hall"; break;
+        case 59: kind = "dialog"; break;       // SEND_DIALOG
+        }
+    }
+    bool moved = g_Mapper.move_ms >= 0 && g_Mapper.exit_ms >= 0 && g_Mapper.exit_ms - g_Mapper.move_ms <= 30000;
+    if (strcmp(kind, "unknown") == 0 && moved) {
+        kind = "portal";
+    }
+    if (to_map_id == g_Mapper.exit_from && (strcmp(kind, "unknown") == 0 || strcmp(kind, "travel") == 0 || strcmp(kind, "portal") == 0)) {
+        kind = "district";
+    }
+    return kind;
+}
+
+// The `map_exit` line of the map that's left for `to_map_id`.
+static void Mapper_WriteExit(uint32_t to_map_id, uint64_t now_ms)
+{
+    if (!g_Mapper.has_exit || g_Mapper.current == NULL || g_Mapper.current->map_id != g_Mapper.exit_from) {
+        return;
+    }
+    char *line = NULL;
+    Json_Appendf(&line, "{\"time\":\"%s\",\"hook\":\"mapper\",\"name\":\"map_exit\",\"to_map_id\":%u,\"kind\":\"%s\"",
+        g_Mapper.exit_time, (unsigned)to_map_id, Mapper_ExitKind(to_map_id));
+    if (g_Mapper.exit_has_pos) {
+        Json_Appendf(&line, ",\"position\":[%.9g,%.9g],\"live\":%s", (double)g_Mapper.exit_pos.x, (double)g_Mapper.exit_pos.y,
+            g_Mapper.exit_live ? "true" : "false");
+    }
+    stbds_arrput(line, '}');
+    Mapper_FeedCurrent(line, stbds_arrlenu(line), now_ms);
+    stbds_arrfree(line);
+}
+
+// The `map_enter` line of the map that was just entered.
+static void Mapper_WriteEnter(uint64_t now_ms)
+{
+    if (g_Mapper.current == NULL) {
+        return;
+    }
+    // The first map of a session: where the player came from isn't known
+    // unless the trace is an archive that says it.
+    if (!g_Mapper.has_exit) {
+        g_Mapper.exit_from = g_Mapper.input_enter_from >= 0 ? (uint32_t)g_Mapper.input_enter_from : 0;
+    }
+    g_Mapper.input_enter_from = -1;
+    char *line = NULL;
+    Json_Appendf(&line, "{\"time\":\"%s\",\"hook\":\"mapper\",\"name\":\"map_enter\",\"from_map_id\":%u}",
+        g_Mapper.exit_time, (unsigned)g_Mapper.exit_from);
+    Mapper_FeedCurrent(line, stbds_arrlenu(line), now_ms);
+    stbds_arrfree(line);
+}
+
+// A `"hook":"mapper"` line of an archive that's read again.
+static void Mapper_ProcessOwnLine(const char *line, size_t len, uint64_t now_ms)
+{
+    if (!Mapper_LineHas(line, len, "mapper")) {
+        return;
+    }
+    JsonArena arena;
+    JsonValue msg;
+    bool ok;
+    if (!GenPop_ParseLine(line, len, &arena, &msg, &ok)) {
+        return;
+    }
+    if (ok && Json_StrEq(Json_Get(&msg, "hook"), "mapper")) {
+        if (Json_StrEq(Json_Get(&msg, "name"), "map_enter")) {
+            const JsonValue *from = Json_Get(&msg, "from_map_id");
+            g_Mapper.input_enter_from = GenPop_IsNumber(from) ? GenPop_ToInt(from) : -1;
+        } else if (Json_StrEq(Json_Get(&msg, "name"), "map_exit")) {
+            g_Mapper.input_exit_seen = true;
+            if (g_Mapper.current != NULL && !g_Mapper.loading) {
+                Mapper_FeedCurrent(line, len, now_ms);
+            }
+        }
+    }
+    JsonArena_Free(&arena);
+}
+
+// Gives the current map the MAP_UPDATE_UNLOCKED_LIST of an earlier map of the
+// trace when its instance finishes loading without one. The copy has the time
+// `time_text` and goes to the map's archive like the other lines so the map
+// reads the same when it's read again.
+static void Mapper_CopyUnlocked(const char *time_text, uint64_t now_ms)
+{
+    const char *line = g_Mapper.unlocked_line;
+    const char *time = strstr(line, "\"time\":\"");
+    const char *end = time != NULL ? strchr(time + 8, '"') : NULL;
+    if (end == NULL) {
+        return;
+    }
+    char *copy = NULL;
+    Json_Appendf(&copy, "%.*s%s%s", (int)(time + 8 - line), line, time_text, end);
+    Mapper_FeedCurrent(copy, stbds_arrlenu(copy), now_ms);
+    stbds_arrfree(copy);
+}
+
 // One line of the trace. See the top of the file.
 static void Mapper_ProcessLine(const char *line, size_t len, uint64_t now_ms)
 {
-    if (Mapper_ProcessPlayerPos(line, len)) {
+    if (Mapper_ProcessPlayerPos(line, len, now_ms)) {
         return;
     }
     bool from_server;
-    int64_t header, fields[2];
-    if (!Mapper_Peek(line, len, &from_server, &header, fields, ARRAY_SIZE(fields))) {
+    int64_t header, fields[2], time_ms;
+    char time_text[40];
+    if (!Mapper_Peek(line, len, &from_server, &header, fields, ARRAY_SIZE(fields), time_text, sizeof(time_text), &time_ms)) {
+        Mapper_ProcessOwnLine(line, len, now_ms);
         return;
     }
     ++g_Mapper.messages;
+    if (MapperArchive_IsNoise(from_server, header)) {
+        return;
+    }
+    if (!from_server) {
+        if (header == 61 || header == 62) {
+            g_Mapper.move_ms = time_ms;
+        } else if (header == 177 || header == 165 || header == 167 || header == 176 || header == 178 || header == 59) {
+            g_Mapper.travel_header = header;
+            g_Mapper.travel_ms = time_ms;
+        }
+    }
 
     int64_t map_id = -1;
     if (from_server && header == 410) { // INSTANCE_LOAD_INFO
@@ -339,8 +555,34 @@ static void Mapper_ProcessLine(const char *line, size_t len, uint64_t now_ms)
         map_id = -1;
     }
 
+    if (from_server && header == 148) { // MAP_UPDATE_UNLOCKED_LIST
+        free(g_Mapper.unlocked_line);
+        g_Mapper.unlocked_line = malloc(len + 1);
+        if (g_Mapper.unlocked_line != NULL) {
+            memcpy(g_Mapper.unlocked_line, line, len);
+            g_Mapper.unlocked_line[len] = 0;
+        }
+        g_Mapper.instance_has_unlocked = true;
+    } else if (from_server && header == 398 && !g_Mapper.instance_has_unlocked && // INSTANCE_LOAD_FINISH
+        g_Mapper.unlocked_line != NULL && g_Mapper.current != NULL && !g_Mapper.loading) {
+        g_Mapper.instance_has_unlocked = true;
+        Mapper_CopyUnlocked(time_text, now_ms);
+    }
+
     if (from_server && header == 380) { // INSTANCE_LOAD_HEAD
+        g_Mapper.instance_has_unlocked = false;
+        // An archive has the `map_exit` already.
+        g_Mapper.has_exit = g_Mapper.current != NULL && g_Mapper.trace_has_head && !g_Mapper.input_exit_seen;
+        g_Mapper.trace_has_head = true;
+        g_Mapper.input_exit_seen = false;
+        stbsp_snprintf(g_Mapper.exit_time, sizeof(g_Mapper.exit_time), "%s", time_text);
         if (g_Mapper.current != NULL) {
+            MapperMap *map = g_Mapper.current;
+            g_Mapper.exit_from = map->map_id;
+            g_Mapper.exit_has_pos = map->has_player_pos;
+            g_Mapper.exit_live = map->live_pos;
+            g_Mapper.exit_pos = map->player_pos;
+            g_Mapper.exit_ms = time_ms;
             Mapper_FinishDialog(g_Mapper.current);
             Mapper_SaveCurrent(now_ms, true);
         }
@@ -362,9 +604,12 @@ static void Mapper_ProcessLine(const char *line, size_t len, uint64_t now_ms)
         }
         if (map_id >= 0) {
             g_Mapper.loading = false;
+            Mapper_WriteExit((uint32_t)map_id, now_ms);
             Mapper_EnterMap((uint32_t)map_id, now_ms);
             if (g_Mapper.current != NULL) {
                 Mapper_Log("Recording map %u", (unsigned)map_id);
+                Mapper_WriteEnter(now_ms);
+                g_Mapper.has_exit = false;
                 for (size_t idx = 0; idx < stbds_arrlenu(g_Mapper.pending); ++idx) {
                     Mapper_FeedCurrent(g_Mapper.pending[idx], strlen(g_Mapper.pending[idx]), now_ms);
                 }
@@ -383,7 +628,21 @@ static void Mapper_ProcessLine(const char *line, size_t len, uint64_t now_ms)
     // (character creation does that).
     if (map_id >= 0 && header == 153 && !g_Mapper.instance_has_map &&
         (g_Mapper.current == NULL || g_Mapper.current->map_id != (uint32_t)map_id)) {
+        uint32_t from = g_Mapper.current != NULL ? g_Mapper.current->map_id : 0;
+        if (g_Mapper.current != NULL) {
+            MapperMap *map = g_Mapper.current;
+            g_Mapper.has_exit = true;
+            stbsp_snprintf(g_Mapper.exit_time, sizeof(g_Mapper.exit_time), "%s", time_text);
+            g_Mapper.exit_from = from;
+            g_Mapper.exit_has_pos = map->has_player_pos;
+            g_Mapper.exit_live = map->live_pos;
+            g_Mapper.exit_pos = map->player_pos;
+            g_Mapper.exit_ms = time_ms;
+            Mapper_WriteExit((uint32_t)map_id, now_ms);
+        }
+        // Its INSTANCE_LOAD_HEAD was read already so there's no `map_enter`.
         Mapper_EnterMap((uint32_t)map_id, now_ms);
+        g_Mapper.has_exit = false;
     }
     if (g_Mapper.current != NULL) {
         Mapper_FeedCurrent(line, len, now_ms);
@@ -527,6 +786,61 @@ static void Mapper_Publish(uint64_t now_ms)
     Mapper_FreeNeedLists(&old);
 }
 
+// The skills used on every map added up (to free).
+static MapperSkillUse* Mapper_MergedSkills(void)
+{
+    MapperSkillUse *merged = NULL;
+    for (size_t idx = 0; idx < stbds_arrlenu(g_Mapper.cached); ++idx) {
+        MapperSkills_Merge(&merged, g_Mapper.cached[idx].skills);
+    }
+    if (g_Mapper.current != NULL) {
+        MapperSkills_Merge(&merged, g_Mapper.current->skills.list);
+    }
+    return merged;
+}
+
+// The skill list for the window when something changed. Only from the
+// background thread: the first one reads the names from Gw.dat.
+static void Mapper_PublishSkills(void)
+{
+    if (g_Mapper.skills_work == NULL || !g_Mapper.mutex_ready) {
+        return;
+    }
+    MapperSkillUse *merged = Mapper_MergedSkills();
+    uint64_t hash = 14695981039346656037ull ^ (uint64_t)stbds_arrlenu(merged);
+    const uint8_t *bytes = (const uint8_t *)merged;
+    for (size_t idx = 0; idx < stbds_arrlenu(merged) * sizeof(*merged); ++idx) {
+        hash = (hash ^ bytes[idx]) * 1099511628211ull;
+    }
+    if (hash == g_Mapper.skills_hash && g_Mapper.skills_work->version != 0) {
+        stbds_arrfree(merged);
+        return;
+    }
+    g_Mapper.skills_hash = hash;
+    MapperSkillSnapshot *snap = g_Mapper.skills_work;
+    MapperSkills_BuildSnapshot(snap, merged);
+    ++snap->version;
+    stbds_arrfree(merged);
+    sys_mutex_lock(&g_Mapper.mutex);
+    memcpy(g_Mapper.skills_published, snap, offsetof(MapperSkillSnapshot, skills) + snap->n_skills * sizeof(snap->skills[0]));
+    sys_mutex_unlock(&g_Mapper.mutex);
+}
+
+bool Mapper_GetSkills(MapperSkillSnapshot *snapshot)
+{
+    if (!g_Mapper.mutex_ready || g_Mapper.skills_published == NULL) {
+        return false;
+    }
+    sys_mutex_lock(&g_Mapper.mutex);
+    const MapperSkillSnapshot *published = g_Mapper.skills_published;
+    bool changed = snapshot->version != published->version;
+    if (changed) {
+        memcpy(snapshot, published, offsetof(MapperSkillSnapshot, skills) + published->n_skills * sizeof(published->skills[0]));
+    }
+    sys_mutex_unlock(&g_Mapper.mutex);
+    return changed;
+}
+
 // ---------------------------------------------------------------------------
 // The tracer and its trace
 
@@ -582,10 +896,41 @@ static void Mapper_CloseTrace(uint64_t now_ms)
     if (g_Mapper.tail != NULL) {
         fclose(g_Mapper.tail);
         g_Mapper.tail = NULL;
+        // The archive has what the maps need. The whole trace is kept
+        // compressed.
+        if (g_Mapper.tail_path[0] != 0 && MapperArchive_CompressTrace(g_Mapper.tail_path) == 0 &&
+            strcmp(g_Mapper.shown_path, g_Mapper.tail_path) == 0) {
+            stbsp_snprintf(g_Mapper.shown_path, sizeof(g_Mapper.shown_path), "%s.gz", g_Mapper.tail_path);
+        }
     }
     // A new tracer writes a new trace. This one was read to its end.
     g_Mapper.tail_path[0] = 0;
+    g_Mapper.trace_has_head = false;
+    Mapper_ForgetUnlocked();
+    g_Mapper.travel_ms = -1;
+    g_Mapper.move_ms = -1;
     stbds_arrsetlen(g_Mapper.tail_line, 0);
+}
+
+// Saves the current map and writes quests/, mobs/, items/, and names.json from
+// every map of the archive like `Mapper extract` once the tracer stopped. The
+// map stays open so recording goes on when the tracer attaches again.
+static void Mapper_ExtractRun(uint64_t now_ms)
+{
+    if (g_Mapper.messages == g_Mapper.extracted_messages) {
+        return;
+    }
+    Mapper_SaveCurrent(now_ms, true);
+    Mapper_Log("Writing the quests, mobs, items, and names");
+    Mapper_Publish(now_ms);
+    int errors = Mapper_Extract(g_Mapper.out_dir, g_Mapper.out_dir, false);
+    g_Mapper.extracted_messages = g_Mapper.messages;
+    if (errors != 0) {
+        Mapper_Log("Couldn't write %d of the quests, mobs, items, and names in '%s'", errors, g_Mapper.out_dir);
+    } else {
+        Mapper_Log("Wrote the quests, mobs, items, and names in '%s'", g_Mapper.out_dir);
+    }
+    Mapper_Publish(now_ms);
 }
 
 static void Mapper_OnTracerLine(const char *line, void *param)
@@ -617,6 +962,7 @@ static void Mapper_SuperviseTracer(uint64_t now_ms, bool auto_attach, bool detac
             Mapper_StopTracer(now_ms);
             Mapper_SetTracer(auto_attach ? MapperTracer_Waiting : MapperTracer_Off,
                 auto_attach ? "Detached. Attaching again soon." : "Attaching is off");
+            Mapper_ExtractRun(now_ms);
             g_Mapper.next_find_ms = now_ms + MAPPER_RETRY_MS;
             return;
         }
@@ -634,6 +980,7 @@ static void Mapper_SuperviseTracer(uint64_t now_ms, bool auto_attach, bool detac
         } else {
             Mapper_SetTracer(MapperTracer_Waiting, "Gw.exe closed");
         }
+        Mapper_ExtractRun(now_ms);
         g_Mapper.next_find_ms = now_ms + MAPPER_RETRY_MS;
         return;
     }
@@ -700,45 +1047,10 @@ static int Mapper_CompareIds(const void *left, const void *right)
     return (a > b) - (a < b);
 }
 
-// The maps that have a trace in the output folder.
+// The maps that have something in the archive.
 static uint32_t* Mapper_ListMaps(const char *dir)
 {
-    uint32_t *ids = NULL;
-#if PLATFORM_WINDOWS
-    char pattern[1100];
-    stbsp_snprintf(pattern, sizeof(pattern), "%s\\*.jsonl", dir);
-    WIN32_FIND_DATAA data;
-    HANDLE find = FindFirstFileA(pattern, &data);
-    if (find != INVALID_HANDLE_VALUE) {
-        do {
-            const char *name = data.cFileName;
-#else
-    DIR *handle = opendir(dir);
-    struct dirent *entry;
-    while (handle != NULL && (entry = readdir(handle)) != NULL) {
-        {
-            const char *name = entry->d_name;
-#endif
-            char *end;
-            unsigned long id = strtoul(name, &end, 10);
-            if (end != name && strcmp(end, ".jsonl") == 0 && id != 0 && id <= MAPPER_MAX_MAP_ID) {
-                stbds_arrput(ids, (uint32_t)id);
-            }
-#if PLATFORM_WINDOWS
-        } while (FindNextFileA(find, &data));
-        FindClose(find);
-    }
-#else
-        }
-    }
-    if (handle != NULL) {
-        closedir(handle);
-    }
-#endif
-    if (stbds_arrlenu(ids) > 1) {
-        qsort(ids, stbds_arrlenu(ids), sizeof(*ids), Mapper_CompareIds);
-    }
-    return ids;
+    return MapperArchive_ListMaps(dir);
 }
 
 // The summary of every map recorded in an earlier session.
@@ -869,6 +1181,7 @@ static void Mapper_ThreadMain(void *param)
 {
     (void)param;
     Mapper_ReadSavedMaps();
+    Mapper_PublishSkills();
     uint64_t last_publish = 0;
     for (;;) {
         sys_mutex_lock(&g_Mapper.mutex);
@@ -890,6 +1203,7 @@ static void Mapper_ThreadMain(void *param)
         Mapper_SaveCurrent(now_ms, save);
         if (save || now_ms - last_publish >= MAPPER_PUBLISH_MS) {
             Mapper_Publish(now_ms);
+            Mapper_PublishSkills();
             last_publish = now_ms;
         }
         sys_sleep_ms(100);
@@ -900,7 +1214,19 @@ static void Mapper_ThreadMain(void *param)
     Mapper_StopTracer(now_ms);
     Mapper_LeaveMap(now_ms);
     Mapper_FreePending();
+    Mapper_ForgetUnlocked();
+    // The files of quests/, mobs/ and items/ from every map unless the tracer
+    // stopping already wrote them.
+    Mapper_ExtractRun(now_ms);
     Mapper_Publish(now_ms);
+}
+
+static void Mapper_InitSession(void)
+{
+    g_Mapper.input_enter_from = -1;
+    g_Mapper.travel_ms = -1;
+    g_Mapper.move_ms = -1;
+    g_Mapper.exit_ms = -1;
 }
 
 int Mapper_Start(bool auto_attach)
@@ -908,9 +1234,15 @@ int Mapper_Start(bool auto_attach)
     if (Mapper_InitOutput() != 0) {
         return ERR_UNSUCCESSFUL;
     }
+    Mapper_InitSession();
+    MapperArchive_SessionName(g_MapperSession, sizeof(g_MapperSession));
+    g_MapperSessionTruncate = false;
     g_Mapper.published = calloc(1, sizeof(*g_Mapper.published));
     g_Mapper.work = calloc(1, sizeof(*g_Mapper.work));
-    if (g_Mapper.published == NULL || g_Mapper.work == NULL) {
+    g_Mapper.skills_published = calloc(1, sizeof(*g_Mapper.skills_published));
+    g_Mapper.skills_work = calloc(1, sizeof(*g_Mapper.skills_work));
+    if (g_Mapper.published == NULL || g_Mapper.work == NULL || g_Mapper.skills_published == NULL ||
+        g_Mapper.skills_work == NULL) {
         return ERR_OUT_OF_MEMORY;
     }
     Mapper_InitKnownMaps();
@@ -1017,6 +1349,11 @@ static void Mapper_PrintInfo(const MapperMapInfo *info, const MapperNeed *needs)
         info->merchants, info->merchants == 1 ? "" : "s", info->merchants_with_stock,
         info->dialogs, info->dialogs == 1 ? "" : "s", info->dialog_npcs, info->dialog_npcs == 1 ? "" : "s",
         info->quest_givers, info->quest_givers == 1 ? "" : "s", info->cinematics, info->cinematics == 1 ? "" : "s");
+    printf("  %u quest%s, %u NPC%s that walked or fought (%u engaged, %u deaths, %u drops), %u spawned during play, "
+        "%u spawn point%s, %u exit%s, %u map object change%s, %u gadget%s used\n",
+        info->quests, info->quests == 1 ? "" : "s", info->mobs, info->mobs == 1 ? "" : "s", info->engaged, info->deaths,
+        info->drops, info->spawned, info->spawn_points, info->spawn_points == 1 ? "" : "s", info->exits, info->exits == 1 ? "" : "s",
+        info->object_changes, info->object_changes == 1 ? "" : "s", info->gadgets_used, info->gadgets_used == 1 ? "" : "s");
     if (info->error[0] != 0) {
         printf("  Error: %s\n", info->error);
     }
@@ -1043,6 +1380,102 @@ static void Mapper_PrintInfo(const MapperMapInfo *info, const MapperNeed *needs)
             printf("  - [%s] %s\n", Mapper_NeedKindName(need->kind), need->text);
         }
     }
+}
+
+// `Mapper skills`: every skill with what was recorded of it on every map of
+// the archive.
+static int Mapper_SkillsMain(int argc, char **argv)
+{
+    const char *from_dir = NULL;
+    bool all = false;
+    bool json = false;
+    for (int idx = 1; idx < argc; ++idx) {
+        if (strcmp(argv[idx], "--from") == 0 && idx + 1 < argc) {
+            from_dir = argv[++idx];
+        } else if (strcmp(argv[idx], "--all") == 0) {
+            all = true;
+        } else if (strcmp(argv[idx], "--json") == 0) {
+            json = true;
+        } else {
+            fprintf(stderr, "Usage: Mapper skills [--from DIR] [--all] [--json]\n");
+            return 2;
+        }
+    }
+    if (from_dir != NULL) {
+        stbsp_snprintf(g_Mapper.out_dir, sizeof(g_Mapper.out_dir), "%s", from_dir);
+    } else if (Mapper_InitOutput() != 0) {
+        fprintf(stderr, "Couldn't create the output folder\n");
+        return 1;
+    }
+    uint32_t *ids = Mapper_ListMaps(g_Mapper.out_dir);
+    for (size_t idx = 0; idx < stbds_arrlenu(ids); ++idx) {
+        MapperMap *map = Mapper_LoadMap(ids[idx], g_Mapper.out_dir, true);
+        if (map != NULL) {
+            Mapper_Cache(map, 0);
+            Mapper_FreeMap(map);
+        }
+    }
+    stbds_arrfree(ids);
+
+    MapperSkillSnapshot *snap = calloc(1, sizeof(*snap));
+    if (snap == NULL) {
+        return 1;
+    }
+    MapperSkillUse *merged = Mapper_MergedSkills();
+    MapperSkills_BuildSnapshot(snap, merged);
+    stbds_arrfree(merged);
+    if (snap->error[0] != 0) {
+        fprintf(stderr, "%s\n", snap->error);
+        free(snap);
+        return 1;
+    }
+    uint32_t counts[MapperSkill_PlayerUsed + 1] = {0};
+    char *out = NULL;
+    if (json) {
+        Json_Appendf(&out, "{\n  \"format\": 1,\n  \"skills\": [");
+    }
+    bool first = true;
+    for (uint32_t idx = 0; idx < snap->n_skills; ++idx) {
+        const MapperSkillInfo *info = &snap->skills[idx];
+        ++counts[info->status];
+        // Without --all only the skills of the professions without their
+        // PvP copies.
+        if (!all && !Mapper_IsPlayerSkill(info) && info->status == MapperSkill_NotRecorded) {
+            continue;
+        }
+        if (json) {
+            Json_Appendf(&out, "%s\n    {\"skill_id\": %u, \"name_text\": ", first ? "" : ",", (unsigned)info->skill_id);
+            MapperText_AppendJsonString(&out, info->name);
+            Json_Appendf(&out, ", \"profession\": \"%s\", \"type\": \"%s\", \"status\": \"%s\", \"player_uses\": %u, "
+                "\"refused\": %u, \"npc_uses\": %u, \"effects\": %u, \"maps\": %u}",
+                Mapper_ProfessionName(info->profession), Mapper_SkillTypeName(info->type),
+                Mapper_SkillStatusName(info->status), info->player_uses, info->refused, info->npc_uses,
+                info->effects, info->maps);
+        } else {
+            printf("%5u  %-32s %-12s %-12s %-20s player %u  refused %u  NPCs %u  effects %u  maps %u\n",
+                (unsigned)info->skill_id, info->name, Mapper_ProfessionName(info->profession),
+                Mapper_SkillTypeName(info->type), Mapper_SkillStatusName(info->status), info->player_uses,
+                info->refused, info->npc_uses, info->effects, info->maps);
+        }
+        first = false;
+    }
+    if (json) {
+        Json_Appendf(&out, "%s]\n}\n", first ? "" : "\n  ");
+        fwrite(out, 1, stbds_arrlenu(out), stdout);
+        stbds_arrfree(out);
+    } else {
+        printf("%u skills: %u used by the player, %u by an NPC, %u with only their effect, %u refused, %u not recorded\n",
+            snap->n_skills, counts[MapperSkill_PlayerUsed], counts[MapperSkill_NpcUsed], counts[MapperSkill_EffectSeen],
+            counts[MapperSkill_Refused], counts[MapperSkill_NotRecorded]);
+    }
+    free(snap);
+    return 0;
+}
+
+static void Mapper_ReplayLine(const char *line, size_t len, void *param)
+{
+    (void)param;
+    Mapper_ProcessLine(line, len, sys_get_monotonic_time_ms());
 }
 
 static int Mapper_ReplayMain(int argc, char **argv)
@@ -1076,27 +1509,37 @@ static int Mapper_ReplayMain(int argc, char **argv)
     }
 
     int ret = 0;
+    Mapper_InitSession();
+    g_MapperSessionTruncate = true;
     for (size_t idx = 0; idx < stbds_arrlenu(paths); ++idx) {
-        FILE *file = fopen(paths[idx], "rb");
-        if (file == NULL) {
+        // Each trace has its own file in the archive. Replaying it again
+        // writes the same file.
+        MapperArchive_ReplayName(paths[idx], g_MapperSession, sizeof(g_MapperSession));
+        if (g_Mapper.current != NULL) {
+            MapperMap *map = g_Mapper.current;
+            MapperArchive_Flush(&map->archive);
+            MapperArchive_FreeWriter(&map->archive);
+            MapperArchive_OpenWriter(&map->archive, g_Mapper.out_dir, map->map_id, g_MapperSession, true);
+        }
+        g_Mapper.trace_has_head = false;
+        Mapper_ForgetUnlocked();
+        g_Mapper.travel_ms = -1;
+        g_Mapper.move_ms = -1;
+        if (MapperArchive_ReadFile(paths[idx], Mapper_ReplayLine, NULL) != 0) {
             fprintf(stderr, "Couldn't open '%s'\n", paths[idx]);
             ret = 1;
-            continue;
         }
-        char *line = NULL;
-        size_t len;
-        while (GenPop_ReadLine(file, &line, &len)) {
-            Mapper_ProcessLine(line, len, sys_get_monotonic_time_ms());
-        }
-        stbds_arrfree(line);
-        fclose(file);
     }
     stbds_arrfree(paths);
 
     uint64_t now_ms = sys_get_monotonic_time_ms();
     Mapper_LeaveMap(now_ms);
     Mapper_FreePending();
+    Mapper_ForgetUnlocked();
     printf("%" PRIu64 " messages. The files are in '%s'.\n", g_Mapper.messages, g_Mapper.out_dir);
+    if (Mapper_Extract(g_Mapper.out_dir, g_Mapper.out_dir, true) != 0) {
+        ret = 1;
+    }
     // The window shows these above what's still needed.
     for (uint32_t idx = g_Mapper.n_actions; idx-- > 0;) {
         printf("%s %s\n", g_Mapper.actions[idx].needed ? "Needed:" : "Action:", g_Mapper.actions[idx].text);

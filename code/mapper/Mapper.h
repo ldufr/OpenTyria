@@ -125,6 +125,24 @@ typedef struct MapperMapInfo {
     uint32_t   quest_givers;
     // The different cinematics seen.
     uint32_t   cinematics;
+    // The quests the server told about on the map.
+    uint32_t   quests;
+    // The NPCs that walked, fought or died, how many of them were engaged in
+    // a fight and died, and the items they dropped.
+    uint32_t   mobs;
+    uint32_t   engaged;
+    uint32_t   deaths;
+    uint32_t   drops;
+    // Agents created during play close to the player (kept out of the
+    // population).
+    uint32_t   spawned;
+    uint32_t   spawn_points;
+    // The different skills used on it (see MapperSkills.c).
+    uint32_t   skills;
+    // The different ways the player left the map.
+    uint32_t   exits;
+    uint32_t   object_changes;
+    uint32_t   gadgets_used;
     // Seconds since the last save and since something new was found or -1.
     int64_t    seconds_since_save;
     int64_t    seconds_since_new;
@@ -175,6 +193,47 @@ typedef struct MapperSnapshot {
     uint32_t          n_maps;
     MapperMapInfo     maps[MAPPER_MAX_MAPS];
 } MapperSnapshot;
+
+// What was recorded of a skill over every map (see MapperSkills.c), the best
+// first. The stats of every skill are in Gw.exe but what its use and its
+// effect send is only known from a recording.
+typedef enum MapperSkillStatus {
+    MapperSkill_NotRecorded,
+    // The player asked for it and the server refused it every time.
+    MapperSkill_Refused,
+    // Only its effect on the player was seen.
+    MapperSkill_EffectSeen,
+    MapperSkill_NpcUsed,
+    MapperSkill_PlayerUsed,
+} MapperSkillStatus;
+
+typedef struct MapperSkillInfo {
+    uint32_t          skill_id;
+    char              name[64];
+    // The profession (0 for none, 10 for the Dervish) and the skill type of
+    // Gw.exe's table (Mapper_ProfessionName and Mapper_SkillTypeName).
+    uint32_t          profession;
+    uint32_t          type;
+    MapperSkillStatus status;
+    uint32_t          player_uses;
+    uint32_t          refused;
+    uint32_t          npc_uses;
+    uint32_t          effects;
+    // The maps it was recorded on.
+    uint32_t          maps;
+} MapperSkillInfo;
+
+// More than the 3499 skills of Gw.exe of 2026.
+#define MAPPER_MAX_SKILLS 4096
+
+typedef struct MapperSkillSnapshot {
+    // Incremented whenever the list changes.
+    uint64_t        version;
+    // Why there's no list or empty.
+    char            error[256];
+    uint32_t        n_skills;
+    MapperSkillInfo skills[MAPPER_MAX_SKILLS];
+} MapperSkillSnapshot;
 
 // North is +y in the game's coordinates. The direction of the needs and the
 // window's map both follow it.
@@ -271,6 +330,14 @@ void Mapper_SaveNow(void);
 void Mapper_GetSnapshot(MapperSnapshot *snapshot, uint32_t needs_map);
 
 const char* Mapper_NeedKindName(MapperNeedKind kind);
+// Copies the skill list when its version isn't `snapshot->version`. Returns
+// whether it did.
+bool Mapper_GetSkills(MapperSkillSnapshot *snapshot);
+const char* Mapper_SkillStatusName(MapperSkillStatus status);
+// A skill of a profession and not its PvP copy (the name ends with "(PvP)").
+bool Mapper_IsPlayerSkill(const MapperSkillInfo *info);
+const char* Mapper_ProfessionName(uint32_t profession);
+const char* Mapper_SkillTypeName(uint32_t type);
 const char* Mapper_TracerStateName(MapperTracerState state);
 // Opens the output folder in the file manager.
 void Mapper_OpenOutputDir(void);

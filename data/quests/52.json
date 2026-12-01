@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "quest": {"quest_id": 52, "name_text": "The Worm Problem", "giver_text": "Pitney",
+      "general_info": [52,0,[15716],[5618, 37507, 35109, 13131],[13251, 53601, 38649, 8230],146],
+      "markers": [], "removed": 0,
+      "givers": [],
+      "completions": []}
+}

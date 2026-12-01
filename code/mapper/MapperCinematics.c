@@ -233,34 +233,10 @@ static void MapperCin_Free(MapperCinematics *cins)
     MapperCin_ResetContext(&cins->ctx);
 }
 
-static int64_t MapperCin_DaysFromCivil(int64_t y, int64_t m, int64_t d)
-{
-    y -= m <= 2;
-    int64_t era = (y >= 0 ? y : y - 399) / 400;
-    int64_t yoe = y - era * 400;
-    int64_t doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-    int64_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    return era * 146097 + doe - 719468;
-}
-
-// The `time` of a line ("2026-11-28T19:42:36.074Z") in ms since 1970 or -1.
-// `text` gets it as it's written.
+// The `time` of a line in ms since 1970 or -1. `text` gets it as it's written.
 static int64_t MapperCin_ParseTime(const JsonValue *value, char *text, size_t size)
 {
-    text[0] = 0;
-    if (value == NULL || value->type != JsonType_String || value->len >= size) {
-        return -1;
-    }
-    for (size_t idx = 0; idx < value->len; ++idx) {
-        text[idx] = value->str[idx] < 0x80 ? (char)value->str[idx] : '?';
-    }
-    text[value->len] = 0;
-    int y, mo, d, h, mi, s, ms = 0;
-    if (sscanf(text, "%d-%d-%dT%d:%d:%d.%d", &y, &mo, &d, &h, &mi, &s, &ms) < 6) {
-        return -1;
-    }
-    int64_t days = MapperCin_DaysFromCivil(y, mo, d);
-    return ((days * 24 + h) * 60 + mi) * 60000 + (int64_t)s * 1000 + ms;
+    return GenPop_ParseTime(value, text, size);
 }
 
 // The model of the agent `agent_id` of the current instance or 0.
@@ -487,7 +463,7 @@ static MapperCinematic* MapperCin_Finish(MapperCinematics *cins, GenPopCollector
 static bool MapperCin_IsNoise(bool from_client, int64_t header)
 {
     if (from_client) {
-        return header == 9 || header == 13; // PING_REPLY, PING_REQUEST
+        return header == 9 || header == 12 || header == 13; // PING_REPLY, HEARTBEAT, PING_REQUEST
     }
     return header == 12 || header == 13 || header == 30; // PING_REQUEST, PING_REPLY, WORLD_SIMULATION_TICK
 }
@@ -751,6 +727,9 @@ static void MapperCin_WriteTrigger(char **out, const MapperTrigger *trigger, boo
 }
 
 // One message of the timeline without the fields only `trace-packets` has.
+// In MapperEvents.c: writes the game's encoded strings as arrays of code units.
+static void Mapper_WriteJson(char **out, const JsonValue *value);
+
 static void MapperCin_WriteEvent(char **out, const MapperCinEvent *event)
 {
     JsonArena arena;
@@ -767,7 +746,7 @@ static void MapperCin_WriteEvent(char **out, const MapperCinEvent *event)
         const JsonValue *value = Json_Get(&msg, keys[idx]);
         if (value != NULL) {
             Json_Appendf(out, ", \"%s\": ", keys[idx]);
-            Json_Write(out, value);
+            Mapper_WriteJson(out, value);
         }
     }
     stbds_arrput(*out, '}');
